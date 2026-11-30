@@ -60,8 +60,8 @@ fi
 # instead of as isolated files. A repo rooted at ~ (dotfiles) behaves as no repo.
 if [[ -n $(type -p zed) ]]; then
     zed() {
-        local -a args=()
-        local arg path root
+        local -a roots=()
+        local arg path root seen r
         for arg in "$@"; do
             path=${arg%%:*}
             if [[ $arg != -* && -f $path ]]; then
@@ -69,10 +69,11 @@ if [[ -n $(type -p zed) ]]; then
                 if [[ -z $root ]]; then
                     case $(realpath "$path") in "$HOME"/*) root=$HOME ;; *) root=/ ;; esac
                 fi
-                args+=("$root")
+                seen=
+                for r in "${roots[@]}"; do [[ $r == "$root" ]] && seen=1; done
+                [[ -n $seen ]] || roots+=("$root")
             fi
-            args+=("$arg")
         done
-        command zed "${args[@]}"
+        command zed "${roots[@]}" "$@"
     }
 fi
