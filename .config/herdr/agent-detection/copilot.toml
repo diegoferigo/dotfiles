@@ -59,4 +59,4 @@ state = "working"
 priority = 100
 region = "bottom_non_empty_lines(3)"
 visible_working = true
-line_regex = ['^\s*\S\s+[A-Z][^·]*·.*ctrl\+c interrupt']
+line_regex = ['^\s*\S\s+[A-Z][^·]*·.*ctrl\+c interrupt(?:\s+·[^·]*)*\s*$']
