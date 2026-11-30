@@ -65,7 +65,7 @@ fi
 [[ -n $(type -t carapace) && -z $BRUSH_VERSION ]] && source <(carapace _carapace bash)
 
 # Carapace overrides the specs of bash-completion (git stops completing branches), so give them back.
-if [[ -n $(type -t carapace) ]]; then
+if [[ -n $(type -t carapace) && -z $BRUSH_VERSION ]]; then
     for _spec in /usr/share/bash-completion/completions/*; do
         [[ $(complete -p "${_spec##*/}" 2>/dev/null) == *_carapace_completer* ]] || continue
         complete -r "${_spec##*/}"
