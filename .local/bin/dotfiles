@@ -52,6 +52,7 @@ TOOLS: list[str] = [
     "git-absorb",
     "herdr",
     "worktrunk",
+    "brush",
 ]
 
 # Keep tracked development files out of HOME. The bare repo uses HOME as its
