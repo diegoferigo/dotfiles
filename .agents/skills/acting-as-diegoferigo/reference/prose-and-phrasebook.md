@@ -50,7 +50,9 @@ Being terse is not being cryptic: a fact that the reader cannot recover from the
 
 ## Markdown habits
 
-- A technical name that the reader has to find, type or search goes in backticks, including short ones: `master`, `gym`, `uint32`, environment variables, file names, branch names. Code identifiers (classes, functions, flows, packages, repositories, variables) always keep their backticks. Backticks mark the few names that matter, they are not a default for every noun: in a PR description or a long comment, describe flags, steps, helper scripts and files in plain words and keep backticks to a handful (the commands to run, the one or two names a reviewer will grep for). A paragraph where most nouns are code spans is a wall of text, rewrite it in plain words. GitHub commit SHAs, issue references, and PR references are the exception: keep ae0d777, #123, and #456 outside code spans so GitHub links them, or use explicit Markdown links.
+- A technical name that the reader has to find, type or search goes in backticks, including short ones: `master`, `gym`, `uint32`, environment variables, file names, branch names. Code identifiers (classes, functions, flows, packages, repositories, variables) always keep their backticks. Backticks mark the few names that matter, they are not a default for every noun: in a PR description or a long comment, describe flags, steps, helper scripts and files in plain words and keep backticks to a handful (the commands to run, the one or two names a reviewer will grep for). A paragraph where most nouns are code spans is a wall of text, rewrite it in plain words.
+
+- **Never wrap GitHub commit SHAs, issue references, or PR references in backticks.** Backticks disable GitHub autolinking: keep ae0d777, #123, and #456 outside code spans, or use explicit Markdown links, so GitHub renders them as links.
 
 - Code fences always carry a language tag, for example fences starting with ```` ```python ````, ```` ```bash ```` or ```` ```yaml ````. Never a bare fence.
 
