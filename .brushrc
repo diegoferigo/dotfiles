@@ -1,0 +1,15 @@
+#!/bin/bash
+# Loaded by brush only, after ~/.bashrc. Needs zsh-hooks = true in ~/.config/brush/config.toml.
+
+# Desktop notification when a command that ran for at least 30s finishes.
+_cmd_timer_start=
+_cmd_timer_cmd=
+preexec() { _cmd_timer_start=$EPOCHSECONDS; _cmd_timer_cmd=$1; }
+precmd() {
+    [[ -n $_cmd_timer_start ]] || return
+    local elapsed=$((EPOCHSECONDS - _cmd_timer_start))
+    _cmd_timer_start=
+    if ((elapsed >= 30)) && [[ -n $(type -t notify-send) ]]; then
+        notify-send -t 5000 "Command finished (${elapsed}s)" "$_cmd_timer_cmd" 2>/dev/null
+    fi
+}
