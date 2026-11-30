@@ -1,6 +1,7 @@
 #!/bin/bash
 
 # History search from initial letters
+if [ -z "$BRUSH_VERSION" ]; then
 bind '"\e[A": history-search-backward'
 bind '"\e[B": history-search-forward'
 
@@ -11,6 +12,7 @@ bind '"\e[5C": forward-word'
 bind '"\e[5D": backward-word'
 bind '"\e\e[C": forward-word'
 bind '"\e\e[D": backward-word'
+fi
 
 # Disable echo ^C when Ctrl+C is pressed
 [[ -t 0 ]] && stty -echoctl

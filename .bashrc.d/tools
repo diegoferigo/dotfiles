@@ -62,7 +62,7 @@ fi
 [[ -f /usr/share/bash-completion/completions/git ]] && source /usr/share/bash-completion/completions/git
 
 # Multi-shell completion specs (e.g. gh); loaded last so it only fills the gaps.
-[[ -n $(type -t carapace) ]] && source <(carapace _carapace bash)
+[[ -n $(type -t carapace) && -z $BRUSH_VERSION ]] && source <(carapace _carapace bash)
 
 # Carapace overrides the specs of bash-completion (git stops completing branches), so give them back.
 if [[ -n $(type -t carapace) ]]; then
