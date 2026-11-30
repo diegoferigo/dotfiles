@@ -121,7 +121,7 @@ Do not spend comments on anything a formatter, linter, type checker, pre-commit 
 
 ### Put every finding inline, never in the review body
 
-Each concrete finding goes as an **inline comment anchored to the code line it is about**, never in the review submission body. The body carries only the verdict and a one or two sentence summary (approve, request changes, the overall shape of the change), plus at most a pointer to how many inline comments follow. A specific ask buried in the body is easy to miss and cannot be resolved as its own thread, so if you catch yourself writing "line 189 says ..." or "in `foo.py` the ..." in the body, move it to an inline comment instead.
+Each concrete finding goes as an **inline comment anchored to the code line it is about**, never in the review submission body. The body carries only the verdict and a one or two sentence summary (approve, comment, the overall shape of the change; request changes only when Diego explicitly asks or confirms, see the consent rule in `SKILL.md`), plus at most a pointer to how many inline comments follow. A specific ask buried in the body is easy to miss and cannot be resolved as its own thread, so if you catch yourself writing "line 189 says ..." or "in `foo.py` the ..." in the body, move it to an inline comment instead.
 
 Anchor to the exact line. When the line you want is outside the diff hunk (an unchanged docstring, a caller the PR never touched), anchor the inline comment to the nearest related changed line and name the real line or symbol in the text, so GitHub still renders it as a thread on the code. Use the multi-line inline range (`start_line` + `line`) when the finding spans several lines.
 
