@@ -2584,7 +2584,11 @@ def _bar_cells(done: int, active: int, total: int, width: int) -> tuple[int, int
         elif filled > 1:
             filled -= 1
     elif filled + started > width:
-        filled -= 1
+        # Every task is done or started: shrink the larger part, never below one cell.
+        if filled >= started and filled > 1:
+            filled -= 1
+        elif started > 1:
+            started -= 1
     return filled, started, width - filled - started
 
 
@@ -3140,7 +3144,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="*",
         help="P0, P1, P2 or P3, or pending, in_progress, done or blocked, "
         "or the reason an in_progress task waits ('' clears it), or a base ref ('' clears it), "
-        "or for deps and write_set the whole new list (none clears it)",
+        "or for deps and write_set the whole new list (no value clears it)",
     )
     set_.add_argument(
         "--no-next",
@@ -3490,6 +3494,9 @@ def _run_register(call: _Call) -> int:
         return _fail(out, [f"base '{base}' is not a ref of {repo}"])
     if base is None and repo:
         base = resolve_base(call.tasks_file, repo)
+
+    if (args.dry_run or args.branch) and not args.worktree:
+        return _fail(out, ["--branch and --dry-run need --worktree"])
 
     created = None
     if args.worktree:
