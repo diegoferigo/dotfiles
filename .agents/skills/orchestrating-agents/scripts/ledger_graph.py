@@ -2970,9 +2970,9 @@ output (text): the remove, keep and orphan worktrees and branches, and the
 example: ledger_graph.py tasks.toml cleanup --tip integration --apply""",
     "next": """\
 output (JSON): limits (rw, ro, budget), start (the tasks to start: id,
-  priority, milestone, unblocks, read_only, footprint, needs, branch, worktree, model,
+  priority, milestone, unblocks, read_only, footprint, needs, branch, worktree, base, model,
   effort, session, session_dir, overlaps), skipped (id, reason, with, detail),
-  running (id, branch, worktree, session, session_dir), waiting (id, blocked_by), blocked (ids), awaiting_human (id,
+  running (id, branch, worktree, base, session, session_dir), waiting (id, blocked_by), blocked (ids), awaiting_human (id,
   question for a human blocker, or id, review: the hunk command, for an in_rev task marked human_review), awaiting_event (id, event), answered (id, answer, time, status:
   the answers since the last next, .next-seen holds the steering.log offset
   and only next reads it, 24 hours on the first run, --peek leaves the stamp), cleanup (remove, warning, only when a
@@ -2990,7 +2990,7 @@ example: ledger_graph.py tasks.toml explain t2""",
 output (JSON): ok, id, the field written, warning (a status written to done also stamps done_at), and after a status that
   frees capacity limits (rw, ro, budget), start and skipped as `next` prints
   them (start: id, priority, milestone, unblocks, read_only, footprint, branch,
-  worktree, model, effort, session, session_dir, overlaps; skipped: id, reason, with, detail)
+  worktree, base, model, effort, session, session_dir, overlaps; skipped: id, reason, with, detail)
 example: ledger_graph.py tasks.toml set t2 priority P0
   ledger_graph.py tasks.toml set t2 waiting integration   (hollow yellow dot; '' clears; in_progress only)""",
     "answer": """\

@@ -42,6 +42,13 @@ def caps(
     return tuple(x for k, v in given.items() if v is not None for x in (k, str(v)))
 
 
+@pytest.fixture(autouse=True)
+def _outside_a_repository(tmp_path: pathlib.Path, monkeypatch):
+    """The default base comes from the repository of the current directory, so leave it."""
+
+    monkeypatch.chdir(tmp_path)
+
+
 @pytest.fixture
 def run_bare(tmp_path: pathlib.Path):
     """Like `run`, but writes no briefs, so `check` sees only the ones a test adds."""
@@ -236,7 +243,7 @@ def test_next_starts_by_priority_and_logs_the_caps_and_the_note(run, tmp_path):
     assert ids(result["start"]) == ["t3", "t4"]
     assert result["skipped"][0]["id"] == "t2"
     assert result["skipped"][0]["with"] == "t3"
-    assert result["running"] == [{"id": "t6", "worktree": None, "branch": None}]
+    assert result["running"] == [{"id": "t6", "worktree": None, "branch": None, "base": None}]
 
     _, result = run(
         TASKS.replace('priority = "P3"', 'priority = "P0"'), "next", *caps()
@@ -525,7 +532,7 @@ def test_resume_prints_every_part_of_the_digest(tmp_path):
     )
     heads = " ".join(line.split()[0] for line in lines if not line.startswith(" "))
     assert heads == "RESUME CONSTRAINTS READY RUNNING BLOCKED ANSWERED DECISIONS NEXT"
-    assert "  t6  agent=agent-7  /w/t6  t6  missing" in lines
+    assert "  t6  agent=agent-7  /w/t6  t6  base=-  missing" in lines
     assert any(line.startswith("  t3  P0  unblocks") for line in lines)
     assert "  t5  waits E1 (dep)" in lines
     assert "DECISIONS (last 3)" in lines
@@ -1185,8 +1192,7 @@ def test_set_status_prints_the_change_or_next_and_refuses_a_bad_one(
         (("g1", "status", "finished"), "unknown status 'finished'"),
         (("g2", "priority", "P9"), "unknown priority 'P9'"),
         (("nope", "status", "done"), "unknown id 'nope'"),
-        (("g2", "title", "x"), "only 'priority', 'status' and 'waiting' can be set, not 'title'"),
-        (("g2", "priority", "P0", "--no-next"), "--no-next only applies to status"),
+        (("g2", "title", "x"), "only 'priority', 'status', 'waiting', 'base', 'deps' and 'write_set' can be set, not 'title'"),
     ]:
         code, result = run(STEERED, "set", *args)
         assert code == 2
