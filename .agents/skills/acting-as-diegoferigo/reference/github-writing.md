@@ -226,7 +226,7 @@ The shape of one comment, three or four sentences in total:
 
 1. What CI or a local run revealed, with the concrete numbers or the failing platform. This comes first, it is the reason the rest exists.
 2. What was changed in response, one clause per fix, no explanation of how the fix works: that goes in the commit message body.
-3. The commit SHA in backticks, and the state of the new run.
+3. The commit SHA (plain, so GitHub links it), and the state of the new run.
 
 Rules that keep them readable:
 

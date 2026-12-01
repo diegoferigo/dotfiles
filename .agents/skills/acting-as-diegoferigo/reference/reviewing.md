@@ -47,7 +47,7 @@ In a reply to a review thread, do not start or end with a formulaic "thanks": it
 
 Keep the tone friendly but to the point on a long review with one reply per thread. Open a done item with a short human clause ("Good catch", "Done", "Nice, switched to ...", "You are right, the name was misleading") and give the reason in the next sentence. Vary the openers, a bare "Renamed to X." in every thread reads cold. Keep a disagreement or a deliberate choice polite and end it with an opening ("happy to discuss", "let me know if you would like one"). Do not post a closing summary or thank-you comment on the PR after the per-thread replies unless Diego asks.
 
-Keep replies lean: use backticks only on the symbol, file or SHA that matters, not on every noun, and explain only what the reviewer needs to re-review, not the whole diff the linked commit already carries.
+Keep replies lean: use backticks only on the symbol or file that matters (never on a SHA), not on every noun, and explain only what the reviewer needs to re-review, not the whole diff the linked commit already carries.
 
 ### Openers by situation
 
