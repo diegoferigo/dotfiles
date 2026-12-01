@@ -3,7 +3,7 @@
 
 The graph lives in `tasks.toml`, next to `ORCHESTRATION.md`. The script validates
 the file and prints the answer, and every edit is made on the file itself, except
-the priority and the status, with `set`, and the reply to a blocker, with
+the priority, the status, the waiting reason, `deps` and `write_set`, with `set`, and the reply to a blocker, with
 `answer`. A status that frees capacity is answered with `next`. It needs Python
 3.11 or newer (`tomllib`) and `rich`, for `tree`.
 """
@@ -347,6 +347,18 @@ def set_status(
     _set_field(path, task_id, "status", status, seen_mtime_ns=seen_mtime_ns)
 
 
+def set_base(
+    path: pathlib.Path, task_id: str, ref: str, *, seen_mtime_ns: int
+) -> None:
+    """Write the `base` ref of one task, or clear it with an empty ref.
+
+    The write is refused for the same reasons as `set_priority`, and for a ref
+    with a space or a control character.
+    """
+
+    _set_field(path, task_id, "base", ref, seen_mtime_ns=seen_mtime_ns)
+
+
 def set_waiting(
     path: pathlib.Path, task_id: str, reason: str, *, seen_mtime_ns: int
 ) -> None:
@@ -358,6 +370,45 @@ def set_waiting(
     """
 
     _set_field(path, task_id, "waiting", reason, seen_mtime_ns=seen_mtime_ns)
+
+
+@_locked_write
+def set_list(
+    path: pathlib.Path,
+    task_id: str,
+    field: typing.Literal["deps", "write_set"],
+    values: list[str],
+    *,
+    seen_mtime_ns: int,
+) -> None:
+    """Replace the `deps` or the `write_set` of one task, and log the edit.
+
+    The result is checked as `check` does, so an unknown id, a cycle or an
+    empty write set on a task that needs one is refused and the file is left
+    as it was. An empty list removes the key.
+    """
+
+    text, tasks, graph = _load_for_edit(path, seen_mtime_ns=seen_mtime_ns)
+
+    if task_id not in graph.tasks:
+        msg = f"unknown id '{task_id}'"
+        raise ValueError(msg)
+
+    old = getattr(graph.tasks[task_id], field)
+    if old == values:
+        return
+
+    new_text = _rewrite_block(
+        text, task_id, {field: json.dumps(values) if values else None}
+    )
+    _check_edit(new_text, tasks, task_id, {field: values or ([] if field == "deps" else None)}, field)
+
+    errors = Graph(parse(new_text)[0]).errors
+    if errors:
+        raise ValueError("; ".join(errors))
+
+    entry = f"{task_id} {field} {old} -> {values}"
+    _replace_file(path, new_text, seen_mtime_ns=seen_mtime_ns, entry=entry)
 
 
 @_locked_write
@@ -390,16 +441,25 @@ def register_task(
 
     brief_path = path.parent / "briefs" / f"{task_id}.md"
     brief_path.parent.mkdir(exist_ok=True)
-    # Mode "x" refuses to replace the brief of another task.
-    with brief_path.open("x", encoding="utf-8") as handle:
-        handle.write(brief)
+    # An identical brief is reused, so a retry after a failed registration works.
+    reused = brief_path.is_file()
+    if reused and brief_path.read_text(encoding="utf-8") != brief:
+        msg = f"{brief_path} exists with a different content: remove it or change the brief"
+        raise ValueError(msg)
+    if not reused:
+        # Mode "x" refuses to replace a brief written meanwhile.
+        with brief_path.open("x", encoding="utf-8") as handle:
+            handle.write(brief)
+
+    entry = f"{task_id} added in_progress"
+    if "worktree" in fields:
+        entry += f" worktree {fields['worktree']} branch {fields['branch']}"
 
     try:
-        _replace_file(
-            path, new_text, seen_mtime_ns=seen_mtime_ns, entry=f"{task_id} added in_progress"
-        )
+        _replace_file(path, new_text, seen_mtime_ns=seen_mtime_ns, entry=entry)
     except BaseException:
-        brief_path.unlink(missing_ok=True)
+        if not reused:
+            brief_path.unlink(missing_ok=True)
         raise
 
     return brief_path
@@ -409,7 +469,7 @@ def register_task(
 def _set_field(
     path: pathlib.Path,
     task_id: str,
-    field: typing.Literal["priority", "status", "waiting"],
+    field: typing.Literal["priority", "status", "waiting", "base"],
     value: str,
     *,
     seen_mtime_ns: int,
@@ -419,7 +479,11 @@ def _set_field(
     The writes share the checks on the file, so a fix to one reaches the others.
     """
 
-    if field == "waiting":
+    if field == "base":
+        if re.search(r"[\s\x00-\x1f\x7f]", value):
+            msg = "the base must have no space and no control character"
+            raise ValueError(msg)
+    elif field == "waiting":
         if value != value.strip() or re.search(r"[\x00-\x1f\x7f]", value):
             msg = "the waiting reason must have no edges and no control character"
             raise ValueError(msg)
@@ -2016,14 +2080,15 @@ def resume(
     lines.append(f"READY ({len(nxt['start'])})")
     lines += [
         f"  {t['id']}  {t['priority']}  unblocks {t['unblocks']}  "
-        f"{t['worktree'] or '-'}{_session_text(graph.tasks[t['id']])}"
+        f"{t['worktree'] or '-'}  base={t['base'] or '-'}"
+        f"{_session_text(graph.tasks[t['id']])}"
         for t in nxt["start"]
     ]
     lines.append(f"RUNNING ({len(nxt['running'])})")
     lines += [
         f"  {t['id']}  agent={agents.get(t['id'], '?')}  "
-        f"{t['worktree'] or '-'}  {t['branch'] or '-'}"
-        f"{_worktree_state(t['worktree'], ledger_base(tasks_path))}"
+        f"{t['worktree'] or '-'}  {t['branch'] or '-'}  base={t['base'] or '-'}"
+        f"{_worktree_state(t['worktree'], t['base'] or ledger_base(tasks_path))}"
         f"{_session_text(graph.tasks[t['id']])}"
         f"{_last_event_text(tasks_path, t['id'])}"
         for t in nxt["running"]
@@ -2132,10 +2197,42 @@ def ledger_tip(tasks_path: pathlib.Path | None) -> str | None:
     return found.group(1) if found else None
 
 
-def ledger_base(tasks_path: pathlib.Path | None) -> str:
-    """The ref the work of a task is compared with: the `Stack tip:` of the ledger, else `integration`."""
+def ref_exists(repo: pathlib.Path, ref: str) -> bool:
+    """Whether git resolves the ref to a commit in the repository."""
 
-    return ledger_tip(tasks_path) or DEFAULT_BASE
+    return _git(repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")[0] == 0
+
+
+def default_branch(repo: pathlib.Path) -> str:
+    """The remote default branch, else `main` or `master` when it exists, else "".
+
+    `origin/HEAD` is set by `git clone`, so it is missing on a repository that was
+    only initialized or fetched.
+    """
+
+    code, head = _git(repo, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD")
+    if code == 0 and head and ref_exists(repo, head):
+        return head
+    return next((b for b in ("main", "master") if ref_exists(repo, b)), "")
+
+
+def resolve_base(tasks_path: pathlib.Path | None, repo: pathlib.Path) -> str:
+    """The base of a new task: the `Stack tip:` of the ledger, else the default branch, else "".
+
+    A tip that git does not know is skipped, so the base is always a ref that exists.
+    """
+
+    tip = ledger_tip(tasks_path)
+    if tip and ref_exists(repo, tip):
+        return tip
+    return default_branch(repo)
+
+
+def ledger_base(tasks_path: pathlib.Path | None) -> str:
+    """The ref a task without a `base` is compared with: the `Stack tip:` of the ledger, else the
+    default branch of the repository in the current directory, else `integration`."""
+
+    return ledger_tip(tasks_path) or default_branch(pathlib.Path.cwd()) or DEFAULT_BASE
 
 
 def review_command(graph: Graph, task_id: str, base: str) -> str:
@@ -2471,6 +2568,26 @@ def state_symbol(
     return rich.text.Text("○", "dim")
 
 
+def _bar_cells(done: int, active: int, total: int, width: int) -> tuple[int, int, int]:
+    """The green, yellow and grey cells of a bar, each part at least one cell when it is not empty."""
+
+    filled = width * done // total
+    started = width * (done + active) // total - filled
+    if active and not started:
+        started = 1
+    if done and not filled:
+        filled = 1
+    if done + active < total and filled + started >= width:
+        # Leaves remain, so keep a grey cell: take it from the larger colored part.
+        if started > 1 and (started >= filled or filled <= 1):
+            started -= 1
+        elif filled > 1:
+            filled -= 1
+    elif filled + started > width:
+        filled -= 1
+    return filled, started, width - filled - started
+
+
 def _epic_bar(graph: Graph, task_id: str) -> tuple[rich.text.Text, str]:
     """The bar of an epic and its done/total counter, for the start of its row."""
 
@@ -2482,12 +2599,11 @@ def _epic_bar(graph: Graph, task_id: str) -> tuple[rich.text.Text, str]:
     started = sum(
         graph.tasks[leaf].status in {"in_progress", "in_rev"} for leaf in leaves
     )
-    filled = 8 * done // len(leaves)
-    active = 8 * (done + started) // len(leaves) - filled
+    filled, active, rest = _bar_cells(done, started, len(leaves), 8)
     text = rich.text.Text.assemble(
         ("━" * filled, "green"),
         ("━" * active, "yellow"),
-        ("─" * (8 - filled - active), "dim"),
+        ("─" * rest, "dim"),
     )
     return text, f"{done}/{len(leaves)}"
 
@@ -2854,9 +2970,9 @@ output (text): the remove, keep and orphan worktrees and branches, and the
 example: ledger_graph.py tasks.toml cleanup --tip integration --apply""",
     "next": """\
 output (JSON): limits (rw, ro, budget), start (the tasks to start: id,
-  priority, milestone, unblocks, read_only, footprint, needs, branch, worktree, model,
+  priority, milestone, unblocks, read_only, footprint, needs, branch, worktree, base, model,
   effort, session, session_dir, overlaps), skipped (id, reason, with, detail),
-  running (id, branch, worktree, session, session_dir), waiting (id, blocked_by), blocked (ids), awaiting_human (id,
+  running (id, branch, worktree, base, session, session_dir), waiting (id, blocked_by), blocked (ids), awaiting_human (id,
   question for a human blocker, or id, review: the hunk command, for an in_rev task marked human_review), awaiting_event (id, event), answered (id, answer, time, status:
   the answers since the last next, .next-seen holds the steering.log offset
   and only next reads it, 24 hours on the first run, --peek leaves the stamp), cleanup (remove, warning, only when a
@@ -2874,7 +2990,7 @@ example: ledger_graph.py tasks.toml explain t2""",
 output (JSON): ok, id, the field written, warning (a status written to done also stamps done_at), and after a status that
   frees capacity limits (rw, ro, budget), start and skipped as `next` prints
   them (start: id, priority, milestone, unblocks, read_only, footprint, branch,
-  worktree, model, effort, session, session_dir, overlaps; skipped: id, reason, with, detail)
+  worktree, base, model, effort, session, session_dir, overlaps; skipped: id, reason, with, detail)
 example: ledger_graph.py tasks.toml set t2 priority P0
   ledger_graph.py tasks.toml set t2 waiting integration   (hollow yellow dot; '' clears; in_progress only)""",
     "answer": """\
@@ -3015,16 +3131,22 @@ def build_parser() -> argparse.ArgumentParser:
         "to start next (done is refused while an integrate_after task is not done)",
     )
     set_.add_argument("id")
-    set_.add_argument("field", help="the field to write: 'priority', 'status' or 'waiting'")
+    set_.add_argument(
+        "field",
+        help="the field to write: 'priority', 'status', 'waiting', 'base', 'deps' or 'write_set'",
+    )
     set_.add_argument(
         "value",
+        nargs="*",
         help="P0, P1, P2 or P3, or pending, in_progress, done or blocked, "
-        "or the reason an in_progress task waits ('' clears it)",
+        "or the reason an in_progress task waits ('' clears it), or a base ref ('' clears it), "
+        "or for deps and write_set the whole new list (none clears it)",
     )
     set_.add_argument(
         "--no-next",
         action="store_true",
-        help="do not print start and skipped after a status that frees capacity",
+        help="do not print start and skipped after a status that frees capacity "
+        "(accepted and ignored for the other fields)",
     )
     answer_ = commands.add_parser(
         "answer", help="answer a task blocked on a human and make it pending"
@@ -3051,9 +3173,27 @@ def build_parser() -> argparse.ArgumentParser:
     register_.add_argument("--parent", required=True)
     register_.add_argument("--deps", nargs="*", default=[])
     register_.add_argument("--write-set", nargs="*", default=[])
+    register_.add_argument(
+        "--worktree",
+        action="store_true",
+        help="also create the worktree of the task with `wt switch --create` and record "
+        "its worktree and branch",
+    )
+    register_.add_argument(
+        "--branch", help="the branch of --worktree (default <parent branch>-<id>, else <id>)"
+    )
+    register_.add_argument(
+        "--dry-run", action="store_true", help="with --worktree, print the wt command and stop"
+    )
+    register_.add_argument("--priority", choices=sorted(PRIORITIES))
     register_.add_argument("--read-only", action="store_true")
     register_.add_argument("--model")
     register_.add_argument("--effort")
+    register_.add_argument(
+        "--base",
+        help="the ref the branch forks from (default: the Stack tip: of ORCHESTRATION.md, "
+        "else the remote default branch, else main or master, else none)",
+    )
     register_.add_argument(
         "--brief-from", help="the brief: a file, or - for stdin; defaults to an empty Change"
     )
@@ -3121,7 +3261,7 @@ def _emit(out: typing.TextIO, result: dict) -> int:
 
 
 def _write_with_mtime(
-    tasks: str, write: typing.Callable[..., object], *values: str
+    tasks: str, write: typing.Callable[..., object], *values: object
 ) -> None:
     """Run a write on the tasks file, which compares and swaps on its mtime."""
 
@@ -3337,7 +3477,35 @@ def _run_register(call: _Call) -> int:
             change = pathlib.Path(args.brief_from).read_text(encoding="utf-8")
     except OSError as exc:
         return _fail(out, [str(exc)])
+    if args.brief_from is not None and not _has_acceptance_list(change):
+        sys.stderr.write(
+            f"warning: {args.brief_from} has no Acceptance list; "
+            f"briefs/{args.new_id}.md will carry an empty one\n"
+        )
     brief = _register_brief(gate, args.title, change, args.write_set)
+
+    repo = _task_repo(args.tasks, args.parent)
+    base = args.base
+    if base and repo and not ref_exists(repo, base):
+        return _fail(out, [f"base '{base}' is not a ref of {repo}"])
+    if base is None and repo:
+        base = resolve_base(call.tasks_file, repo)
+
+    created = None
+    if args.worktree:
+        if repo is None:
+            return _fail(out, ["--worktree needs a git repository"])
+        parent_branch = _task_branch(args.tasks, args.parent)
+        branch = args.branch or f"{parent_branch}-{args.new_id}".lstrip("-")
+        command = ["wt", "switch", "--create", branch, "--no-cd", "--format", "json"]
+        command += ["--base", base] if base else []
+        if args.dry_run:
+            out.write(shlex.join(command) + "\n")
+            return 0
+        try:
+            created = _create_worktree(repo, command)
+        except (OSError, ValueError) as exc:
+            return _fail(out, [str(exc)])
 
     fields: dict[str, typing.Any] = {
         "title": args.title,
@@ -3345,6 +3513,9 @@ def _run_register(call: _Call) -> int:
         "parent": args.parent,
         **({"deps": args.deps} if args.deps else {}),
         **({"write_set": args.write_set} if args.write_set else {}),
+        **({"priority": args.priority} if args.priority else {}),
+        **({"base": base} if base else {}),
+        **({"worktree": created[0], "branch": created[1]} if created else {}),
         **({"read_only": True} if args.read_only else {}),
         **({"model": args.model} if args.model else {}),
         **({"effort": args.effort} if args.effort else {}),
@@ -3354,25 +3525,125 @@ def _run_register(call: _Call) -> int:
             args.tasks, register_task, args.new_id, fields, brief
         )
     except (OSError, ValueError) as exc:
-        return _fail(out, [str(exc)])
+        errors = [str(exc)]
+        if created:
+            # The worktree is new and clean, so wt removes it unless something changed.
+            removed = subprocess.run(  # noqa: S603
+                ["wt", "remove", "--foreground", "--", created[1]],  # noqa: S607
+                cwd=repo, capture_output=True, check=False,
+            ).returncode == 0  # fmt: skip
+            errors.append(
+                f"the worktree {created[0]} (branch {created[1]}) was "
+                + ("removed again" if removed else "left in place: remove it with wt remove")
+            )
+        return _fail(out, errors)
 
     out.write(gate + "\n")
     return 0
 
 
+def _task_branch(tasks: str, parent: str) -> str:
+    """The branch the epic of a new task resolves, or "" when there is none."""
+
+    graph = _parse_graph(pathlib.Path(tasks).read_text(encoding="utf-8"))
+    if isinstance(graph, Graph) and parent in graph.tasks:
+        return graph.workspace(parent)[1] or ""
+    return ""
+
+
+def _create_worktree(repo: pathlib.Path, command: list[str]) -> tuple[str, str]:
+    """Run `wt switch --create ... --format json` in the repo, and return the path and the branch.
+
+    It raises ValueError with the output of wt when it fails or prints no result.
+    """
+
+    try:
+        done = subprocess.run(command, cwd=repo, capture_output=True, text=True, check=False)  # noqa: S603
+    except OSError as exc:
+        msg = f"cannot run wt: {exc}"
+        raise ValueError(msg) from exc
+    if done.returncode != 0:
+        msg = f"{shlex.join(command)} failed: {(done.stderr or done.stdout).strip()}"
+        raise ValueError(msg)
+
+    for line in done.stdout.splitlines():
+        try:
+            result = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(result, dict) and result.get("path") and result.get("branch"):
+            return result["path"], result["branch"]
+    msg = f"wt printed no worktree path: {done.stdout.strip()}"
+    raise ValueError(msg)
+
+
+def _task_repo(tasks: str, parent: str) -> pathlib.Path | None:
+    """The git checkout a new task works in: the worktree of its epic, else the current directory."""
+
+    graph = _parse_graph(pathlib.Path(tasks).read_text(encoding="utf-8"))
+    if isinstance(graph, Graph) and parent in graph.tasks:
+        worktree = graph.workspace(parent)[0]
+        if worktree and pathlib.Path(worktree).is_dir():
+            return _repo_of(pathlib.Path(worktree))
+    return _repo_of(pathlib.Path.cwd())
+
+
+EMPTY_BULLET_RE = re.compile(r"[-*]\s*")
+"""A bullet with no content after the marker, the placeholder `register` leaves in a brief's Acceptance."""
+
+_MAY_EDIT_RE = re.compile(r"^- May edit: .*\.$", re.MULTILINE)
+
+
+def _write_set_line(write_set: list[str]) -> str:
+    """The `- May edit: ...` line of a brief's Constraints, built from a write_set."""
+
+    files = ", ".join(f"`{pattern}`" for pattern in write_set) or "none"
+    return f"- May edit: {files}."
+
+
 def _register_brief(gate: str, title: str, change: str, write_set: list[str]) -> str:
     """The text of briefs/<id>.md: the ledger gate, then the skeleton of reference/task-brief.md."""
 
-    files = ", ".join(f"`{pattern}`" for pattern in write_set) or "none"
     return (
         f"{gate}\n\n# {title}\n\n"
         f"## Change\n\n{change.strip()}\n\n"
         "## Acceptance\n\n- \n\n"
-        f"## Constraints\n\n- May edit: {files}.\n- See briefs/_common.md rules.\n\n"
+        f"## Constraints\n\n{_write_set_line(write_set)}\n- See briefs/_common.md rules.\n\n"
         "## Return\n\n"
         "The commit SHA, `git diff --stat`, the commands run with their summary lines, "
         "the brief mismatches (empty if none) and the open questions (empty if none).\n"
     )
+
+
+def _has_acceptance_list(text: str) -> bool:
+    """Whether the text has an `Acceptance` heading followed by at least one non-empty bullet.
+
+    Used to warn `register --brief-from` when the source carries no criteria to
+    copy into the brief, so its Acceptance section stays an empty placeholder.
+    """
+
+    heading = re.search(r"^#+[ \t]+Acceptance[ \t]*$", text, re.MULTILINE)
+    if heading is None:
+        return False
+    rest = text[heading.end() :]
+    next_heading = re.search(r"^#+[ \t]+\S", rest, re.MULTILINE)
+    body = rest[: next_heading.start()] if next_heading else rest
+    return any(line.strip() and not EMPTY_BULLET_RE.fullmatch(line.strip()) for line in body.split("\n"))
+
+
+def _refresh_write_set_line(text: str, write_set: list[str]) -> str | None:
+    """The brief with its `May edit` line set to the write_set, or None when the brief is stale.
+
+    The line is refreshed only when it occurs exactly once, in the form
+    `register` writes it (`_write_set_line`): a brief edited away from that
+    shape, or with no such line at all, is left untouched and reported as stale.
+    """
+
+    matches = list(_MAY_EDIT_RE.finditer(text))
+    if len(matches) != 1:
+        return None
+    match = matches[0]
+    return text[: match.start()] + _write_set_line(write_set) + text[match.end() :]
 
 
 def _run_machine(call: _Call) -> int:
@@ -3412,25 +3683,66 @@ def _next_after_write(path: pathlib.Path) -> dict:
 
 def _run_set(call: _Call) -> int:
     args, out = call.args, call.out
-    if args.field not in {"priority", "status", "waiting"}:
+    scalar = {
+        "priority": set_priority,
+        "status": set_status,
+        "waiting": set_waiting,
+        "base": set_base,
+    }
+    lists = ("deps", "write_set")
+    if args.field not in (*scalar, *lists):
         return _fail(
             out,
-            [f"only 'priority', 'status' and 'waiting' can be set, not '{args.field}'"],
+            [
+                "only 'priority', 'status', 'waiting', 'base', 'deps' and 'write_set' can be set, "
+                f"not '{args.field}'"
+            ],
         )
-    if args.no_next and args.field != "status":
-        return _fail(out, ["--no-next only applies to status"])
 
-    write = {"priority": set_priority, "status": set_status, "waiting": set_waiting}[
-        args.field
-    ]
+    if args.field not in lists and len(args.value) != 1:
+        return _fail(out, [f"'{args.field}' takes exactly one value"])
+
+    if args.field == "base" and args.value[0]:
+        repo = _task_repo(args.tasks, args.id)
+        if repo and not ref_exists(repo, args.value[0]):
+            return _fail(out, [f"base '{args.value[0]}' is not a ref of {repo}"])
+
     try:
-        _write_with_mtime(args.tasks, write, args.id, args.value)
+        if args.field in lists:
+            value = args.value
+            _write_with_mtime(args.tasks, set_list, args.id, args.field, value)
+        else:
+            value = args.value[0]
+            _write_with_mtime(args.tasks, scalar[args.field], args.id, value)
     except (OSError, ValueError) as exc:
         return _fail(out, [str(exc)])
-    result = {"ok": True, "id": args.id, args.field: args.value}
-    if args.field == "status" and args.value in FREEING_STATUSES and not args.no_next:
+    result = {"ok": True, "id": args.id, args.field: value}
+    if args.field == "write_set" and call.tasks_file is not None:
+        _refresh_brief_write_set(call.tasks_file.parent / "briefs" / f"{args.id}.md", value)
+    if args.field == "status" and value in FREEING_STATUSES and not args.no_next:
         result |= _next_after_write(pathlib.Path(args.tasks).resolve())
     return _emit(out, result)
+
+
+def _refresh_brief_write_set(brief_path: pathlib.Path, write_set: list[str]) -> None:
+    """Refresh the `May edit` line of a brief after its task's write_set was set, or warn that it is stale.
+
+    Nothing happens when the task has no brief: `set write_set` is also used on
+    epics and on leaves created before `register` wrote briefs.
+    """
+
+    if not brief_path.is_file():
+        return
+    text = brief_path.read_text(encoding="utf-8")
+    refreshed = _refresh_write_set_line(text, write_set)
+    if refreshed is None:
+        sys.stderr.write(
+            f"warning: {brief_path} is stale: its Constraints has no single `May edit` "
+            "line to refresh, update it by hand\n"
+        )
+        return
+    if refreshed != text:
+        brief_path.write_text(refreshed, encoding="utf-8")
 
 
 def _run_answer(call: _Call) -> int:
@@ -4147,10 +4459,14 @@ def _terminal_width(out: typing.TextIO, asked: int | None) -> int:
 
 
 def _workspace_of(graph: Graph, task_id: str) -> dict[str, str | None]:
-    """The resolved worktree and branch of a task, as JSON fields."""
+    """The resolved worktree, branch and base of a task, as JSON fields."""
 
     worktree, branch = graph.workspace(task_id)
-    return {"worktree": worktree or None, "branch": branch or None}
+    return {
+        "worktree": worktree or None,
+        "branch": branch or None,
+        "base": graph.base(task_id) or None,
+    }
 
 
 def _session_of(task: Task) -> dict[str, str]:

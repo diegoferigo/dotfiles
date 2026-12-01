@@ -87,7 +87,7 @@ REVIEW_TASKS = _toml(
     T("ip", "still in progress", write_set=["d"], worktree="~/wt/ip", branch="feat/ip"),
 )
 MARKED = REVIEW_TASKS.replace('id = "rv"\n', 'id = "rv"\nhuman_review = true\n')
-REVIEW_COMMAND = "cd ~/wt/rv && hunk diff integration...feat/rv"
+REVIEW_COMMAND = "cd ~/wt/rv && hunk diff main...feat/rv"
 TIP_COMMAND = "cd ~/wt/rv && hunk diff stack/tip...feat/rv"
 HUNK_NOTE = dict(noteId="user:1794402060751-1", source="user", filePath="m.py", hunkIndex=0, newRange=[9, 9], body="use type hints", author="user", createdAt="2026-11-11T13:01:00.751Z", editable=True)  # noqa: C408
 EXPORT = json.dumps({"comments": [HUNK_NOTE]})
@@ -100,12 +100,13 @@ REPLAN_TASKS = _toml(
 
 @pytest.fixture(autouse=True)
 def _home_with_task_worktrees(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The fake `~/wt/*` worktrees exist, so review commands keep their `cd`."""
+    """The fake `~/wt/*` worktrees exist, so review commands keep their `cd`, and the current directory is no repository."""
 
     home = tmp_path / "home"
     for name in ("rv", "nb", "ip"):
         (home / "wt" / name).mkdir(parents=True)
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.chdir(tmp_path)
 
 
 @pytest.fixture
@@ -842,7 +843,7 @@ def test_the_review_section_and_its_copy_icon_show_only_for_a_task_with_a_worktr
         _run(tasks, functools.partial(missing, task_id=task_id), REVIEW_TASKS, size=(160, 40))
 
     module = _mod()
-    assert module._review_commands(_graph(REVIEW_TASKS), "integration") == {"rv": REVIEW_COMMAND}
+    assert module._review_commands(_graph(REVIEW_TASKS), "main") == {"rv": REVIEW_COMMAND}
     graph = _graph(REVIEW_TASKS.replace('status = "pending"', 'status = "in_progress"'))
     assert module._review_commands(graph, "integration")["ip"] == "cd ~/wt/ip && hunk diff integration...feat/ip"
     assert "ip" in module._hunk_targets(graph)
