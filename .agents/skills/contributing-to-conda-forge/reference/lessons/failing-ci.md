@@ -1,6 +1,6 @@
 # Lessons: failing CI
 
-Read this when a feedstock job fails and you need to tell an infrastructure problem from a recipe problem, or to find the real error. One lesson per `###` heading, titled by the symptom. Add new lessons here and keep the commands inside the lesson that uses them. Local reproduction is in [../debugging-failures.md](../debugging-failures.md); concrete cases go in [../past-fixes.md](../past-fixes.md).
+Read this when a feedstock job fails and you need to tell an infrastructure problem from a recipe problem, or to find the real error. One lesson per `###` heading, titled by the symptom. Add new lessons here and keep the commands inside the lesson that uses them. Local reproduction is in [../debugging-failures.md](../debugging-failures.md).
 
 ### Finding the real error in a job log
 

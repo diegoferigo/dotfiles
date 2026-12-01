@@ -13,7 +13,7 @@ Applies when the user is listed in `recipe-maintainers` of the feedstock. Common
 
 ## Audit the dependencies of a bot version PR
 
-The bot bumps `version` and `sha256` and guesses a few requirement edits by fuzzy text matching. It does not read upstream dependency changes reliably, so audit the `run`/`host` requirements by hand against the release tag. Past fixes to copy the pin style from: `past-fixes.md`.
+The bot bumps `version` and `sha256` and guesses a few requirement edits by fuzzy text matching. It does not read upstream dependency changes reliably, so audit the `run`/`host` requirements by hand against the release tag.
 
 1. **Get the PR and its CI failure.** `gh pr view <n> -R conda-forge/<name>-feedstock --json headRefName,maintainerCanModify,headRepositoryOwner`, then the failing job log. Read the first conflicting package of a solver error, not the whole tree.
 2. **Check out the bot branch** in a clone (or a `wt` worktree, see `using-worktrunk`): `git fetch origin pull/<n>/head:pr<n> && git checkout -b <branch> pr<n>`.

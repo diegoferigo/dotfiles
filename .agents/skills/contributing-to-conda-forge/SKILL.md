@@ -38,7 +38,6 @@ Decide the role before acting. Compare `extra.recipe-maintainers` in the feedsto
 - **Migration** the bot has not opened (not propagated, paused, feedstock newer than the migration): [reference/migrations.md](reference/migrations.md).
 - **Recipe quality** (unvendoring, source, requirements, C++ `-devel` split and `run_exports`, Python bindings with few CI jobs, tests, license, patches): [reference/recipe-quality.md](reference/recipe-quality.md).
 - A build or test failure to reproduce and debug locally (variants, `rattler-build debug`, patches, `--render-only --with-solve`): [reference/debugging-failures.md](reference/debugging-failures.md).
-- One-line examples of past dependency fixes: [reference/past-fixes.md](reference/past-fixes.md).
 - Situational lessons, one file per phase in [reference/lessons/](reference/lessons/) (changing what is built, failing CI) and one `###` heading per symptom. Read the heading that matches the symptom.
 
 ## Non-negotiable feedstock PR rules
@@ -121,6 +120,6 @@ Invoked as `/contributing-to-conda-forge <verb> [text]`; the verb is the input's
 
 ## Keeping this skill current
 
-When a task teaches something reusable (a bot behavior, a failure mode, a command that works, a doc that corrected a wrong assumption), update this skill or its reference files before finishing. Write the lesson in general terms: the symptom, the cause, the check. Put situational lessons in `reference/lessons/<phase>.md` as a `###` heading titled by the symptom, with the cause and the check. Create a file only for a phase that has none or when a file passes about 150 lines. Do not copy project names, versions, PR numbers or logs into the rules; only `reference/past-fixes.md` holds concrete examples, one line each. Replace a stale claim instead of adding a contradicting one, mark unverified claims `unverified`, and keep `SKILL.md` short by moving detail into the role files.
+When a task teaches something reusable (a bot behavior, a failure mode, a command that works, a doc that corrected a wrong assumption), update this skill or its reference files before finishing. Write the lesson in general terms: the symptom, the cause, the check. Put situational lessons in `reference/lessons/<phase>.md` as a `###` heading titled by the symptom, with the cause and the check. Create a file only for a phase that has none or when a file passes about 150 lines. Do not copy project names, versions, PR numbers or logs into the rules or the references. Replace a stale claim instead of adding a contradicting one, mark unverified claims `unverified`, and keep `SKILL.md` short by moving detail into the role files.
 
 Rattler-build, conda-smithy and conda-forge infrastructure change often. For a rare case, a version-dependent behavior or anything marked `unverified`, check the current official docs or release notes online first and do not trust this skill over them.

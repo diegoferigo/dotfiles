@@ -1,6 +1,6 @@
 # Lessons: changing what a feedstock builds
 
-Read this when a PR changes the build matrix (a new platform, a rerender, a new pinning) or the version a package reports. One lesson per `###` heading, titled by the symptom. Add new lessons here and keep the commands inside the lesson that uses them. Concrete cases go in [../past-fixes.md](../past-fixes.md), not here.
+Read this when a PR changes the build matrix (a new platform, a rerender, a new pinning) or the version a package reports. One lesson per `###` heading, titled by the symptom. Add new lessons here and keep the commands inside the lesson that uses them.
 
 ### A rerender changed the variants of platforms that are already published
 
