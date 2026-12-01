@@ -65,6 +65,8 @@ In a composed stack workflow, this skill decides whether consent covers an actio
 
 **Never put a PR back to draft** (`gh pr ready --undo`, or any equivalent), and never ask him to. A ready PR was marked ready by him: leave it ready, also while you push fixes and run review loops on it. The only exception is undoing an accidental flip you caused with a `gh pr edit` side effect (see [reference/github-writing.md](reference/github-writing.md)).
 
+**Submit a review as request changes (`REQUEST_CHANGES`, shown as blocked) only when Diego explicitly asks for that verdict in the current request; otherwise ask him first.** Approving a draft, asking you to submit the review, or a standing review-loop consent does not count. He rarely uses it, and most of his repos cannot merge a PR with open comments, so a `COMMENT` review already blocks. Default the verdict to `COMMENT`. When you think a blocking verdict is justified, say why and ask.
+
 **Never merge, close, force-push or delete a pull request or a shared branch unless Diego explicitly tells you to or the standing loop consent above covers that exact force-push.** Opening a PR is not permission to land it. Prepare, push, open the draft, let CI finish and let the reviews land (the Copilot reviewer and any human), surface the findings, then stop and wait for his go-ahead. Do not merge because CI is green and the diff looks clean: the decision to merge is always his.
 
 The only exception is an explicit instruction to merge. When he gives one and you are juggling more than one PR or task at a time, do not assume which one he means: confirm the exact PR before you act, because a merge is not reversible for free.
