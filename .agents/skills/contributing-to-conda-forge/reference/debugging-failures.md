@@ -115,6 +115,6 @@ Turn silent warnings into errors while fixing, so CI does not surprise you:
 
 ## 8. Local smoke with GPU
 
-- Build with `rattler-build`, then use the output directory as a local channel in a scratch pixi project to run the real tests against the built packages. Prefer this to the `pixi-build` backend: in one setup (pixi 0.78, pixi-build-rattler-build 0.4.7, recipe with a `staging:` output) the staging host solve dropped conda-forge (`No candidates were found for pip *`) while `rattler-build` alone worked. Not reproduced on pixi 0.85.0 because an unrelated solve conflict stopped it earlier: `unverified`, retest before reporting it upstream.
+- Build with `rattler-build`, then use the output directory as a local channel in a scratch pixi project to run the real tests against the built packages. Prefer this to the `pixi-build` backend: its staging host solve can drop conda-forge (`No candidates were found for pip *`) while `rattler-build` alone works (`unverified`, retest before reporting it upstream).
 - Pick a `cuda-version` that the local driver supports (`nvidia-smi` shows the maximum). A stale `~/.cache/warp` (or similar kernel cache) can break loading after a driver or CUDA change: clear it before debugging further.
 - Some test suites lock a process-wide device on first use. Run CPU and CUDA cases in separate processes (once per device) instead of one pytest run.
