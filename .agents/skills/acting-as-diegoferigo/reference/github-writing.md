@@ -140,6 +140,36 @@ The skeleton below shows the proportions of the work shape. It is a shape to rep
 
 The open-source shape answers the same three questions, with a short context paragraph in front and, where they clarify the change, inline LaTeX and a runnable snippet for a new API. It runs a little longer than the work shape because an outside contributor does not share the internal context, but it still stops at the point where the diff, a linked commit or the referenced issue carries the rest. Reference an issue inline with a custom link, `[#123](https://github.com/owner/repo/issues/123)`, so GitHub does not rewrite it to the full issue title, and let a `Closes #123` / `Fixes #123` line at the end do the linking and closing. Never paste the issue content into the description. A bare `#123` or a bare URL on its own line expands to the title-and-state card, so keep that only for a standalone pointer where the card helps, never inside flowing prose (see [prose-and-phrasebook.md](prose-and-phrasebook.md)).
 
+For a PR that adds something larger with several parts (a new package, a recipe, a module with many pieces), use the shape that was refined on a real description. If the repo has a PR template with its own prose sections, the template wins (see "find the template first"). If the template is only a checklist plus comments, keep it intact and put this shape above it. Each section has one job, and the form follows the content:
+
+> One or two sentences of intro: what is added and the one decision that frames it (the alternative that stays open goes here, as a full reference).
+>
+> ### What it ships
+>
+> A short sentence, then a table for the parallel parts (name, what it adds). Items not included yet go in one line after it, each with its reason.
+>
+> ### Limits
+>
+> Short bullets, one constraint each: platform, what cannot be provided and why, a patch and where it is proposed upstream.
+>
+> ### Tested
+>
+> - What CI covers, and what it cannot.
+> - What a local or special machine runs, with one fenced block of the commands, each with a short plain comment. The result on that machine goes right after the block.
+>
+> ### Related
+>
+> A list of the dependency or sibling PRs, one full reference per line, so GitHub renders each title.
+
+Rules behind it:
+
+- Paragraphs are for the intro and for reasoning. Parallel things are a table or a list. If a paragraph holds three or more backticked names, turn it into a list.
+- Cut detail that lives elsewhere (pin choices, name maps, per-dependency notes). Point to a notes file or the thread instead.
+- Describe commands by what they do (`short Newton run`), not by team jargon (`smoke`).
+- Reference cross-repo items as `owner/repo#123`. Without the owner it is not a link and renders as plain text.
+- After editing, open the rendered PR and read it. Dense blocks, a broken autolink or a wall of inline code only show there.
+- Say honestly what an item does not cover (CI without a GPU, an extra that is not packaged), and do not claim a check that was not run.
+
 For a PR belonging to a stack, do not add any stack note to the description: no "part of a stack" line, no pointer to the parent PR, no landing order. The tooling (`gh stack` / GitHub) already renders the stack and its order, so a hand-written mention only duplicates it and goes stale. Write the description as if the PR stood on its own.
 
 ## Commit messages

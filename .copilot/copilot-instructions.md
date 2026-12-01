@@ -11,6 +11,7 @@ Keep technical artifacts in **English**, regardless of the conversation language
 ## Voice
 
 - No em dashes. Use a comma, a colon, parentheses or a full stop.
+- Use semicolons and colons sparingly in prose. Prefer two short sentences. A colon is fine to introduce a list or a command.
 - Only the ASCII apostrophe `'`, no typographic quotes (they break diffs and some tooling).
 - Plain, direct language. Use short sentences, common words and standard technical vocabulary in the selected conversation or artifact language. Avoid idioms, slang and clever turns of phrase.
 - Lead with the outcome. No pleasantries and no closing summary of what you just wrote.
