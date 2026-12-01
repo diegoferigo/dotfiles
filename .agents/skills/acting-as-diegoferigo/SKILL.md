@@ -34,7 +34,7 @@ How to produce work that reads as authored by Diego: GitHub prose, review etique
 3. Read [reference/prose-and-phrasebook.md](reference/prose-and-phrasebook.md) for any public GitHub text, then only the task-specific reference files.
 4. Keep externally visible actions behind explicit consent: push, comment, open a PR, submit a review, request or re-request a review, resolve a thread. **Before publishing any text** (`gh pr create`, `gh pr edit`, `gh pr comment`, `gh api` POST or PATCH, review replies), read the "Line breaks" section of the prose reference again and check the body has one line per paragraph. The rule applies to drafts shown in chat that will be pasted, to body files and to inline `-f body=` strings alike, even when this skill was not loaded for the turn. Quick check, which prints nothing when the body is fine:
    ````bash
-   awk '/^```/ {f = !f; next} !f && prev != "" && $0 != "" && prev !~ /^([-*>|#]|[0-9]+\.)/ && $0 !~ /^([-*>|#]|```)/ {print FILENAME ": " NR} {prev = $0}' <body-file>
+   awk '/^```/ {f = !f; prev = ""; next} !f && prev != "" && $0 != "" && $0 !~ /^[ \t]/ && prev !~ /^([-*>|#]|[0-9]+\.)/ && $0 !~ /^([-*>|#]|```)/ {print FILENAME ": " NR} {prev = $0}' <body-file>
    ````
 5. Report only checks that actually ran, including the command and outcome.
 6. **Before committing code, reread your own diff as its reviewer.** Walk every new symbol against "Earn every element" in [reference/coding-style.md](reference/coding-style.md) and delete what you cannot defend with a current need. Passing tests and lint is not the bar, a reviewer being able to read it quickly is.
