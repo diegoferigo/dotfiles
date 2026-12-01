@@ -3478,10 +3478,9 @@ def _run_register(call: _Call) -> int:
     except OSError as exc:
         return _fail(out, [str(exc)])
     if args.brief_from is not None and not _has_acceptance_list(change):
-        print(
+        sys.stderr.write(
             f"warning: {args.brief_from} has no Acceptance list; "
-            f"briefs/{args.new_id}.md will carry an empty one",
-            file=sys.stderr,
+            f"briefs/{args.new_id}.md will carry an empty one\n"
         )
     brief = _register_brief(gate, args.title, change, args.write_set)
 
@@ -3737,10 +3736,9 @@ def _refresh_brief_write_set(brief_path: pathlib.Path, write_set: list[str]) -> 
     text = brief_path.read_text(encoding="utf-8")
     refreshed = _refresh_write_set_line(text, write_set)
     if refreshed is None:
-        print(
+        sys.stderr.write(
             f"warning: {brief_path} is stale: its Constraints has no single `May edit` "
-            "line to refresh, update it by hand",
-            file=sys.stderr,
+            "line to refresh, update it by hand\n"
         )
         return
     if refreshed != text:
