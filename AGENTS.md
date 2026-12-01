@@ -40,6 +40,8 @@ ______________________________________________________________________
 ├── .bashrc.dotfiles.sh   # Source of the managed block injected into the user's ~/.bashrc
 ├── .bashrc.d/            # Bash snippet directory, sourced by the injected block
 ├── .config/starship.toml # Starship prompt config
+├── .brushrc              # Loaded by brush only, after ~/.bashrc: desktop notification when a command ran for at least 30s (needs `zsh-hooks = true`)
+├── .config/brush/config.toml # brush settings (syntax highlighting, `zsh-hooks` for preexec and precmd)
 ├── .config/btop/btop.conf # btop settings (btop rewrites this file on exit, so a running btop shows it as modified)
 ├── .config/herdr/config.toml # herdr settings (default shell bash: herdr can start sh, which prints the bash prompt escapes literally; keys for the worktrunk plugin actions; pane_history on)
 ├── .config/worktrunk/config.toml # worktrunk user config: worktrees in `<repo>/.worktrees/<branch>`, control_suite `pre-start` hook
