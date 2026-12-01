@@ -28,7 +28,7 @@ Worktrees the ledger never names are not listed. It changes nothing without `--a
 
 The orchestrator runs `cleanup --apply` itself: it acts only on worktrees the ledger names with a `worktree` key, never removes a `keep`, never touches a worktree the ledger did not create, only reports an `orphan`, never uses `rm -rf`, and relies on `wt remove`, which refuses a dirty tree and unmerged commits. `next` (the `cleanup` key, only when there are candidates) and `resume` (a `CLEANUP` line) count the `remove` candidates and warn above 8 (`cleanup --max-removable N` changes the threshold of the report). Run `cleanup` at the end of a stack, after the push.
 
-Convention when a worktree is created: name the branch after the epic id when the group shares it, after the task id otherwise, then record the path the tool reports (`wt list` for worktrunk). To reattach to work started by an earlier session, follow "Recover active work" in [SKILL.md](../SKILL.md#recover-active-work).
+Convention when a worktree is created: name the branch after the epic id when the group shares it, after the task id otherwise, then record the path the tool reports (`wt list` for worktrunk). `register --worktree` does it in the registration step: it runs `wt switch --create <branch> --base <base> --no-cd --format json` (branch `<parent branch>-<id>`, or `--branch`), records `worktree` and `branch` on the task and logs them in `steering.log`. `--dry-run` prints the command only, and a failed `wt` leaves `tasks.toml` unchanged. To reattach to work started by an earlier session, follow "Recover active work" in [SKILL.md](../SKILL.md#recover-active-work).
 
 ## Stacks
 

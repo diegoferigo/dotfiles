@@ -167,6 +167,7 @@ HELP_SECTIONS = (
         "Act on a task",
         (
             ("o", "open the brief"),
+            ("r", "raw text (in the brief)"),
             ("h", "mark for review"),
             ("p", "set the priority"),
             ("f", "send the hunk comments"),
@@ -569,6 +570,8 @@ class BriefScreen(textual.screen.ModalScreen[tuple[str, str] | None]):
     border) open a `PickScreen` and write in place, keeping the overlay open.
     `h` asks the same way to mark the task for review or to clear the mark, and
     `f` and `F` to send the saved hunk comments or apply them to hunk again.
+    `r` toggles between the formatted brief and the raw file, unparsed, when
+    the task has one.
     """
 
     BINDINGS: typing.ClassVar[list[textual.binding.BindingType]] = [
@@ -581,6 +584,7 @@ class BriefScreen(textual.screen.ModalScreen[tuple[str, str] | None]):
         ("f", "send", "send"),
         ("F", "restore", "restore"),
         ("y", "copy", "copy"),
+        ("r", "toggle_raw", "raw"),
         textual.binding.Binding("down", "scroll('down')", show=False),
         textual.binding.Binding("j", "scroll('down')", show=False),
         textual.binding.Binding("up", "scroll('up')", show=False),
@@ -608,6 +612,7 @@ class BriefScreen(textual.screen.ModalScreen[tuple[str, str] | None]):
         answerable: bool = False,
         priority: str = "",
         command: str = "",
+        raw_text: str = "",
     ) -> None:
 
         super().__init__()
@@ -617,6 +622,8 @@ class BriefScreen(textual.screen.ModalScreen[tuple[str, str] | None]):
         self.answerable = answerable
         self.priority = priority
         self.command = command
+        self.raw_text = raw_text
+        self.showing_raw = False
         self.asked = ""
 
     def compose(self) -> textual.app.ComposeResult:
@@ -624,13 +631,25 @@ class BriefScreen(textual.screen.ModalScreen[tuple[str, str] | None]):
         pane = textual.containers.VerticalScroll(id="brief-pane")
         self.paint(pane)
         with pane:
-            yield textual.widgets.Static(self.content, id="brief")
+            yield textual.widgets.Static(self.displayed(), id="brief")
         yield AnswerBox(id="overlay-ask")
         yield textual.widgets.Footer()
 
     def on_mount(self) -> None:
 
         self.query_one("#overlay-ask").display = False
+
+    def displayed(self) -> rich.console.RenderableType:
+        """The formatted brief, or the raw file as plain text while the `r` toggle is on.
+
+        Plain text, not Markdown, so a literal `<...>` in the raw file (the
+        gate block's `First action:` line can have one) shows as typed instead
+        of being read as an unknown HTML tag and dropped.
+        """
+
+        if self.showing_raw:
+            return rich.text.Text(self.raw_text)
+        return self.content
 
     def paint(self, pane: textual.widget.Widget) -> None:
         """Set the border title and the border color of the pane."""
@@ -641,14 +660,23 @@ class BriefScreen(textual.screen.ModalScreen[tuple[str, str] | None]):
         if style:
             pane.styles.border = ("round", textual.color.Color.parse(f"ansi_{style}"))
 
+    def action_toggle_raw(self) -> None:
+        """Flip between the formatted brief and the raw file."""
+
+        if not self.raw_text:
+            return
+
+        self.showing_raw = not self.showing_raw
+        self.query_one("#brief", textual.widgets.Static).update(self.displayed())
+
     def update_from(self, fresh: "BriefScreen") -> None:
         """Show the title, the border and the content of a screen drawn from a newer read."""
 
         self.heading, self.content = fresh.heading, fresh.content
         self.priority, self.answerable = fresh.priority, fresh.answerable
-        self.command = fresh.command
+        self.command, self.raw_text = fresh.command, fresh.raw_text
         self.paint(self.query_one("#brief-pane"))
-        self.query_one("#brief", textual.widgets.Static).update(self.content)
+        self.query_one("#brief", textual.widgets.Static).update(self.displayed())
         self.refresh_bindings()
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
@@ -664,6 +692,8 @@ class BriefScreen(textual.screen.ModalScreen[tuple[str, str] | None]):
             return bool(self.task_id)
         if action in ("send", "restore"):
             return bool(self.task_id)
+        if action == "toggle_raw":
+            return bool(self.raw_text)
 
         return True
 
@@ -883,6 +913,7 @@ class BoardApp(textual.app.App):
         # A poll of the hunk sessions is running, and the drawn view lags behind a draft it saved.
         self.hunk_busy = False
         self.hunk_dirty = False
+        self.resolved_base: str | None = None
         self.theme = ANSI_THEME
         self.dark_background = not self.no_color
         self.set_class(self.dark_background, "dark")
@@ -953,7 +984,7 @@ class BoardApp(textual.app.App):
         if not task_id or self.graph is None:
             return ""
 
-        return ledger_graph.review_command(self.graph, task_id, ledger_graph.ledger_base(self.path))
+        return ledger_graph.review_command(self.graph, task_id, self.review_base())
 
     def target_chip(self) -> str:
         """The text at the left of the footer: the target, or how to get one; nothing where no key needs one."""
@@ -1089,7 +1120,7 @@ class BoardApp(textual.app.App):
         awaiting = _awaiting(self.graph)
         shown = self.listed_ids()
         chosen = self.chosen(shown)
-        commands = _review_commands(self.graph, ledger_graph.ledger_base(self.path))
+        commands = _review_commands(self.graph, self.review_base())
         feedback = self.feedback_labels()
         # The tree wraps to the pane, the other views may be wider than it.
         board_columns = None
@@ -1416,18 +1447,19 @@ class BoardApp(textual.app.App):
         """The overlay of a task, drawn from the last read."""
 
         graph = typing.cast("ledger_graph.Graph", self.graph)
-        command = ledger_graph.review_command(graph, task_id, ledger_graph.ledger_base(self.path))
+        command = ledger_graph.review_command(graph, task_id, self.review_base())
+        content, raw_text = _overlay(
+            graph,
+            task_id,
+            self.path.resolve().parent / BRIEF_DIR,
+            self.path,
+            context_folder=self.folder_of(CONTEXT_DIR),
+            command=command,
+            feedback=ledger_graph.feedback_state(self.path.resolve()).get(task_id),
+        )
         return BriefScreen(
             _overlay_state(graph, task_id),
-            _overlay(
-                graph,
-                task_id,
-                self.path.resolve().parent / BRIEF_DIR,
-                self.path,
-                context_folder=self.folder_of(CONTEXT_DIR),
-                command=command,
-                feedback=ledger_graph.feedback_state(self.path.resolve()).get(task_id),
-            ),
+            content,
             task_id,
             answerable=graph.question(task_id) is not None,
             priority=(
@@ -1436,6 +1468,7 @@ class BoardApp(textual.app.App):
                 else ""
             ),
             command=command,
+            raw_text=raw_text,
         )
 
     def apply_pick(self, screen: BriefScreen, kind: str, value: str) -> None:
@@ -1499,7 +1532,7 @@ class BoardApp(textual.app.App):
             return
 
         graph = typing.cast("ledger_graph.Graph", self.graph)
-        command = ledger_graph.review_command(graph, task_id, ledger_graph.ledger_base(self.path))
+        command = ledger_graph.review_command(graph, task_id, self.review_base())
         if not command:
             self.notify(f"'{task_id}' has no hunk command: only an in_progress or in_rev task has one", severity="warning", timeout=4)
             return
@@ -1975,10 +2008,33 @@ class BoardApp(textual.app.App):
         if target and self.check_action("goto", (target,)):
             self.action_goto(target)
 
+    def review_base(self) -> str:
+        """The base ref of the review commands: see `_resolve_base`."""
+
+        if self.resolved_base is None:
+            self.resolved_base = _resolve_base(self.review_repo(), ledger_graph.ledger_tip(self.path))
+        return self.resolved_base
+
+    def review_repo(self) -> pathlib.Path:
+        """A directory of the repository of the tasks: the first existing worktree, else the current one."""
+
+        for task in (self.graph.tasks.values() if self.graph else ()):
+            worktree, _ = self.graph.workspace(task.id)
+            if worktree and (path := pathlib.Path(worktree).expanduser()).is_dir():
+                return path
+        return pathlib.Path.cwd()
+
     def copy_command(self, command: str) -> None:
-        """Put a command on the clipboard (OSC 52, which not every terminal honors) and say so."""
+        """Put a command on the clipboard (OSC 52, which not every terminal honors) and say so.
+
+        A command that cannot run is copied too, with the reason and the command in a warning.
+        """
 
         self.copy_to_clipboard(command)
+        if problem := _command_problem(command):
+            self.notify(f"copied, but it will fail: {problem}: {command}", severity="warning", timeout=10)
+            return
+
         self.notify("copied", timeout=3)
 
     def on_answer_box_submitted(self, event: AnswerBox.Submitted) -> None:
@@ -2725,6 +2781,58 @@ def _comments(count: int) -> str:
     return f"{count} comment{'' if count == 1 else 's'}"
 
 
+def _git_ok(repo: pathlib.Path, *args: str) -> str | None:
+    """The output of a git command in a directory, or None when it fails or git is missing."""
+
+    try:
+        done = subprocess.run(  # noqa: S603
+            ["git", "-C", str(repo), *args],  # noqa: S607
+            capture_output=True,
+            text=True,
+            timeout=HUNK_TIMEOUT,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def _resolve_base(repo: pathlib.Path, tip: str | None = None) -> str:
+    """The base of a review diff for a task with no `base` key: the first ref that git verifies.
+
+    The order is the `Stack tip:` of the ledger, the remote default branch, `main` and `master`.
+    When none verifies, the tip or `main` is returned and the copy warns about it.
+    """
+
+    head = _git_ok(repo, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD")
+    for ref in (tip, head, "main", "master"):
+        if ref and _git_ok(repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") is not None:
+            return ref
+
+    return tip or "main"
+
+
+def _command_problem(command: str) -> str:
+    """Why `cd <dir> && hunk diff <base>...<branch>` cannot run, or "" when it can."""
+
+    found = re.fullmatch(r"(?:cd (?P<dir>.+) && )?hunk diff (?P<base>.+)\.\.\.(?P<branch>.+)", command)
+    if not found:
+        return ""
+
+    if not shutil.which("hunk") and not (pathlib.Path.home() / ".hunk" / "bin" / "hunk").exists():
+        return "hunk is not installed"
+
+    repo = pathlib.Path(found["dir"]).expanduser() if found["dir"] else pathlib.Path.cwd()
+    if not repo.is_dir():
+        return f"the directory {repo} does not exist"
+
+    for ref in (found["base"], found["branch"]):
+        if _git_ok(repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") is None:
+            return f"the ref '{ref}' does not exist in {repo}"
+
+    return ""
+
+
 def _run_hunk(args: list[str], stdin: str = "") -> tuple[bool, str]:
     """Run hunk with the arguments, and give back whether it succeeded and its output.
 
@@ -2802,8 +2910,8 @@ def _overlay(
     context_folder: pathlib.Path | None = None,
     command: str = "",
     feedback: tuple[int, bool] | None = None,
-) -> rich.console.Group:
-    """The head of a task and its brief, or its state details when it has none.
+) -> tuple[rich.console.Group, str]:
+    """The head of a task and its brief, or its state details when it has none, and the raw brief text.
 
     A task with a question for the human shows it first, with its options (the
     context file of the inbox, else the question alone) and the key that
@@ -2812,7 +2920,10 @@ def _overlay(
     hunk `feedback` (the count and whether it is sent) shows a Feedback section
     with the keys that send it and apply it again. The last events of
     the task follow under a History heading, when it has any. A task marked for
-    human review says so under the title.
+    human review says so under the title. The formatted rendering hides the
+    gate block the brief starts with (`[ledger:<id>]`, `Brief:`, `First action:`)
+    and a repeated title heading; the raw text returned alongside it is the file
+    exactly as read, for the `r` toggle.
     """
 
     task = graph.tasks[chosen]
@@ -2870,8 +2981,9 @@ def _overlay(
             ),
         ]
     if text.strip():
+        shown = _without_empty_sections(_without_repeated_heading(_without_gate_block(text), task))
         body.append(rich.text.Text(""))
-        body.append(BriefMarkdown(_without_repeated_heading(text, task)))
+        body.append(BriefMarkdown(shown))
     else:
         body += _details(graph, chosen, 80)
 
@@ -2886,8 +2998,9 @@ def _overlay(
             for event in events
         ]
 
-    body += [rich.text.Text(""), rich.text.Text(BRIEF_HINT, style="dim")]
-    return rich.console.Group(*body)
+    hint = f"{BRIEF_HINT}, r for the raw text" if text.strip() else BRIEF_HINT
+    body += [rich.text.Text(""), rich.text.Text(hint, style="dim")]
+    return rich.console.Group(*body), text
 
 
 def _children_section(
@@ -2934,6 +3047,29 @@ def _children_section(
     return rows
 
 
+_GATE_BLOCK_RE = re.compile(
+    r"\A\[ledger:[^\]\n]+\]\n"
+    r"Brief:[^\n]*\n"
+    r"First action:[^\n]*\n"
+)
+
+
+def _without_gate_block(text: str) -> str:
+    """The brief without its leading `[ledger:<id>]` / `Brief:` / `First action:` block.
+
+    A brief can carry the block twice (a known artifact of how some briefs are
+    written), so the match is tried again on what is left.
+    """
+
+    text = text.lstrip("\n")
+    for _ in range(2):
+        match = _GATE_BLOCK_RE.match(text)
+        if match is None:
+            break
+        text = text[match.end() :].lstrip("\n")
+    return text
+
+
 def _without_repeated_heading(text: str, task: ledger_graph.Task) -> str:
     """The brief without its first line when that is a `# ` heading of only the id and/or the title."""
 
@@ -2947,6 +3083,36 @@ def _without_repeated_heading(text: str, task: ledger_graph.Task) -> str:
         return text
 
     return "\n".join(lines[1:]).lstrip("\n")
+
+
+_HEADING_RE = re.compile(r"^#{1,6}[ \t]+\S.*$")
+
+
+def _without_empty_sections(text: str) -> str:
+    """The brief without a heading whose body is only blank lines and empty bullets.
+
+    A section runs from its heading to the next heading, or to the end of the
+    text. `register` always writes an empty `- ` placeholder under Acceptance
+    until the task is fleshed out, and the overlay should not show that bullet
+    or the heading above it.
+    """
+
+    lines = text.split("\n")
+    starts = [i for i, line in enumerate(lines) if _HEADING_RE.fullmatch(line)]
+    if not starts:
+        return text
+
+    ends = [*starts[1:], len(lines)]
+    drop: set[int] = set()
+    for start, end in zip(starts, ends, strict=True):
+        body = lines[start + 1 : end]
+        if body and all(
+            not line.strip() or ledger_graph.EMPTY_BULLET_RE.fullmatch(line.strip()) for line in body
+        ):
+            drop.update(range(start, end))
+
+    kept = [line for i, line in enumerate(lines) if i not in drop]
+    return "\n".join(kept)
 
 
 def _without_question_heading(text: str) -> str:
