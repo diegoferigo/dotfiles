@@ -58,13 +58,15 @@ Habits that carry across repos:
 
 - `constexpr` (or `inline constexpr` for header constants) over `#define` macros or runtime `const` for compile-time constants.
 
+- Explicit over short: full type names instead of aliases that only save characters, fixed-width integers for a value with a width or a bit layout, and a name that says the encoding (`faulty_joints_mask`).
+
 ## API design
 
 - `const` by default. `const auto&` in range-for. Early returns instead of nested conditionals.
 - `[[nodiscard]]` on any function that returns a value or a status the caller must not ignore.
 - Rule of zero by default: rely on RAII members and declare no special member functions. When a class does manage a resource, spell out the rule of five explicitly with `= default` / `= delete`, and mark move operations `noexcept`.
 - `noexcept` on move constructors, move assignment and any function that is guaranteed not to throw. It is not decoration: containers rely on it, for example `std::vector` reallocation.
-- Internal helpers live in a `detail` namespace **specifically so they can be unit tested**, and the public entry point becomes a thin call into them.
+- Make a function testable by passing its input (a path, a stream, a clock) as a parameter with the production default, not by splitting it into a public function and a `detail` twin. A `detail` helper is for logic that cannot be reached that way.
 - Prefer composition. Use an abstract base class when there is a real polymorphic contract, and keep it small.
 - Return a value or throw. For a result that may legitimately be absent, return `std::optional<T>` rather than a sentinel value or an out-parameter plus `bool`. Legacy code that returns `bool` for success gets extended in the same style rather than mixed with exceptions.
 
@@ -84,6 +86,8 @@ Habits that carry across repos:
 
 - Projects with their own logging expose short stream macros with a library prefix, used as `bfError << "message";`. Use the project's macros, do not add `std::cout`.
 
+- Log through the logging library of the project, with levels. Periodic status goes to debug.
+
 - A singleton is a static local inside the accessor function, never a global.
 
 ## Comments and documentation
@@ -100,7 +104,7 @@ Habits that carry across repos:
 
 The shared testing rules in [coding-style.md](coding-style.md) apply as they are (success path, failure path, edge case; RAII helpers to set and restore process state). C++ specific:
 
-- Test the helper extracted into a `detail` namespace directly, rather than driving the whole subsystem.
+- Test the function through its injected input (a temporary file, a fake clock) rather than driving the whole subsystem.
 
 ## CMake
 
