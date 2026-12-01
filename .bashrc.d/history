@@ -1,8 +1,13 @@
 #!/bin/bash
 
+HISTFILE="$HOME/.bash_history"
 HISTSIZE=5000
 HISTFILESIZE=10000
 shopt -s histappend
 HISTCONTROL=ignoredups:erasedups:ignorespace
-PROMPT_COMMAND="history -a; history -n; $PROMPT_COMMAND"
+if [ -z "$BRUSH_VERSION" ]; then
+  PROMPT_COMMAND="history -a; history -n; $PROMPT_COMMAND"
+else
+  PROMPT_COMMAND="history -a; $PROMPT_COMMAND"
+fi
 shopt -s histverify
