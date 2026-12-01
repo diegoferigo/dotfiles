@@ -14,7 +14,7 @@ description: >-
 
 # Contributing to conda-forge
 
-The fragile parts are git history, bot rerenders, build numbers, dependency pins and local validation. Prefer exact commands and keep the PR branch append-only.
+The fragile parts are git history, bot rerenders, build numbers, dependency pins and local validation. Prefer exact commands and keep the PR branch append-only. This skill covers feedstock and staged-recipes work for maintainers and outside contributors, not general conda packaging.
 
 ## Contents
 
@@ -46,7 +46,7 @@ Decide the role before acting. Compare `extra.recipe-maintainers` in the feedsto
 - Open your own PRs from a personal fork, never from a branch of the feedstock itself, even with maintainer push access. A PR from a feedstock branch triggers a separate build for every push, so `conda-forge-webservices` rejects it and asks for a new PR from a fork. The one exception is a fix pushed onto an existing bot PR branch ([reference/maintainer.md](reference/maintainer.md)), which is not a new PR.
 - Increase `build.number` by 1 when the package version is unchanged. Reset `build.number` to `0` when the package version changes (a bot version PR already did).
 - When the build matrix inputs changed (`python_min`, `skip`, variant-pinned specs) or the rerender check below shows a diff, ask the bot for a rerender with this exact PR comment: `@conda-forge-admin, please rerender`. The PR needs "Allow edits from maintainers".
-- After the bot rerenders, always fetch and fast-forward locally before the next push. The bot pushes onto the PR branch; stale local pushes can drop that work.
+- After the bot rerenders, always fetch and fast-forward locally before the next push. The bot pushes onto the PR branch, so stale local pushes can drop that work.
 
 ## Standard flow
 
@@ -59,14 +59,14 @@ Pushing, opening a PR and commenting are visible to others: do them only when th
    git fetch origin && git checkout -b <branch> origin/main
    ```
 2. Edit the feedstock's actual recipe file, commonly `recipe/recipe.yaml` or older `recipe/meta.yaml`. Apply the build number rule before committing.
-3. Validate locally before relying on feedstock CI. Use the feedstock's actual recipe file and a matching `.ci_support/*.yaml` variant for the platform or matrix entry being checked; these paths are examples:
+3. Validate locally before relying on feedstock CI. Use the feedstock's actual recipe file and a matching `.ci_support/*.yaml` variant for the platform or matrix entry being checked. These paths are examples:
    ```bash
    rattler-build build --recipe recipe/recipe.yaml -m .ci_support/linux_64_.yaml --output-dir ./rb-out
    rattler-build test --package-file ./rb-out/linux-64/<pkg>-<version>-<build>.conda
    ```
-   The produced artifact path depends on platform, version, and build string; test the file or files actually produced under `./rb-out`, not an assumed path. Do not pass `-c` (the variant file sets `channel_sources`). Redirect the build log to a file and never truncate it before checking: success is `all tests passed!` for every output and no `Test failed`. A local build covers one platform against the current index only; other platforms are left to CI and must be stated as such.
+   The produced artifact path depends on platform, version, and build string. Test the file or files actually produced under `./rb-out`, not an assumed path. Do not pass `-c` (the variant file sets `channel_sources`). Redirect the build log to a file and never truncate it before checking. Success is `all tests passed!` for every output and no `Test failed`. A local build covers one platform against the current index only. Other platforms are left to CI and must be stated as such.
 4. If the change fixes a packaging bug, add a test that reproduces it and verify it fails without the fix. Report both the failing run without the fix and the passing run with the fix in the PR body.
-5. Commit normally; do not rewrite earlier commits:
+5. Commit normally. Do not rewrite earlier commits:
    ```bash
    git add recipe/recipe.yaml
    git commit -m "Update <package> recipe"
@@ -96,7 +96,7 @@ conda-smithy rerender
 test -z "$(git status --porcelain)" && echo up-to-date
 ```
 
-A clean tree (also no untracked files) means the feedstock is already up to date. If `conda-smithy` leaves changes, inspect them and commit them in their own commit (or request the bot rerender from a clean tree); do not leave them uncommitted before a `git merge --ff-only`. Keep any iteration append-only.
+A clean tree (also no untracked files) means the feedstock is already up to date. If `conda-smithy` leaves changes, inspect them and commit them in their own commit (or request the bot rerender from a clean tree). Do not leave them uncommitted before a `git merge --ff-only`. Keep any iteration append-only.
 
 ## Git identity
 
@@ -112,7 +112,7 @@ Set `user.name` and `user.email` to the account that acts on the PR: the `recipe
 
 ## Command shorthands
 
-Invoked as `/contributing-to-conda-forge <verb> [text]`; the verb is the input's first token, and with no verb it runs `?`. This skill exposes the shared core (see the `creating-skills` skill):
+Invoked as `/contributing-to-conda-forge <verb> [text]`. The verb is the input's first token, and with no verb it runs `?`. This skill exposes the shared core (see the `creating-skills` skill):
 
 - `?`: list these shorthands and the primary actions: start a feedstock PR, bump the build number, request a rerender, run local validation, audit a bot version PR, submit a new package, apply a missing migration.
 - `audit`: audit the dependencies of a bot version PR ([reference/maintainer.md](reference/maintainer.md)).

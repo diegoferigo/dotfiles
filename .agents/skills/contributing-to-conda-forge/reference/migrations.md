@@ -37,7 +37,7 @@ Check in this order. Do not force anything for a feedstock that is only queued.
 2. Bump `build.number` by the file's `bump_number` (this overrides the default of 1). For a finished migration, bump only if the rerender changes the build matrix and a rebuild is needed.
 3. Rerender: `conda-smithy rerender` locally, or `@conda-forge-admin, please rerender` on the PR.
 4. Review the generated `.ci_support/*.yaml` diff and validate with the standard flow in `SKILL.md`.
-5. One logical commit for the migration; generated files in their own commit.
+5. One logical commit for the migration. Generated files go in their own commit.
 6. Never hand-edit a migration file. If it does not fit, ask in the pinning feedstock.
 
 Migration files are also removed or added by hand in feedstocks with a small CI matrix, for example a closed CUDA migration, or a pin migration applied as its own "Rebuild for <pin>" PR before the bot reaches the feedstock. Keep these as one PR per migration.
@@ -46,10 +46,10 @@ Migration files are also removed or added by hand in feedstocks with a small CI 
 
 - `@conda-forge-admin, please rerun bot` adds the `bot-rerun` label and the bot reissues the PR.
 - Closing a bot PR by hand marks it as not wanted, so the bot will not reopen it.
-- If the recipe needs changes (Python, CUDA, numpy, boost bumps often do), push the fix on the bot branch ([maintainer.md](maintainer.md#commit-and-push)) and keep the bot PR open until yours merges.
+- If the recipe needs changes (Python, CUDA or library bumps often do), push the fix on the bot branch ([maintainer.md](maintainer.md#commit-and-push)) and keep the bot PR open until yours merges.
 - A package that will never be compatible: convert the bot PR to draft and say why.
 - Bad migration: open an issue in `conda-forge-pinning-feedstock`. Bot fault: `regro/cf-scripts`.
-- Old release branches: only `main` is migrated unless `conda-forge.yml` sets `bot: abi_migration_branches` (unverified, from code only).
+- Old release branches: only `main` is migrated unless `conda-forge.yml` sets `bot: abi_migration_branches` (`unverified`, from code only).
 
 ## Unverified
 

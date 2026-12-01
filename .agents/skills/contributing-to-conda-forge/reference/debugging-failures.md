@@ -1,6 +1,6 @@
 # Debugging build and test failures with rattler-build
 
-Checked on Linux with a recent rattler-build. Flags change between releases: check `rattler-build <cmd> --help` and the current docs before relying on anything here.
+Checked on Linux. Flags change between releases: check `rattler-build <cmd> --help` and the current docs before relying on anything here.
 
 ## Contents
 
@@ -23,8 +23,8 @@ rattler-build build --recipe recipe/recipe.yaml -m .ci_support/<job>.yaml \
 ```
 
 - Without a variant file, `compiler('c')` / `stdlib('c')` fail to render ("No stdlib found ... add `c_stdlib` to your variant config"). Always pass the CI variant.
-- `-c` is rejected together with `-m` (see step 3 of the standard flow in [SKILL.md](../SKILL.md)); put channels in the variant file (`channel_sources`).
-- Only the platform you run on can be built natively. For osx/win failures, read the CI log (below) and reason from it; do not try to emulate.
+- `-c` is rejected together with `-m` (see step 3 of the standard flow in [SKILL.md](../SKILL.md)). Put channels in the variant file (`channel_sources`).
+- Only the platform you run on can be built natively. For osx/win failures, read the CI log (below) and reason from it. Do not try to emulate.
 - Redirect to a file and grep: the output is long.
 
 ## 2. Read the log
@@ -47,13 +47,13 @@ Typical first errors and where they point:
 | ------------------------------------------------ | ---------------------------------------------------------------------------- |
 | `Failed to render recipe` / `undefined value`    | Missing variant key, wrong Jinja name.                                       |
 | `Could NOT find X` in CMake                      | `X` missing from `host`, or CMake finds the wrong copy.                      |
-| Solver conflict in `host`/`run`/test env         | A pin or upper bound; see the pixi bisect in [maintainer.md](maintainer.md). |
+| Solver conflict in `host`/`run`/test env         | A pin or upper bound. See the pixi bisect in [maintainer.md](maintainer.md). |
 | `overlinking` / `overdepending`                  | Missing or extra `run_exports`/runtime dep (section 7).                      |
 | Test: `ImportError`, `cannot open shared object` | Missing `run` dependency or wrong `rpath`.                                   |
 
 ## 3. Debug a failed build interactively
 
-On a script failure rattler-build prints the work directory and keeps it. The `debug` subcommands reuse that environment (they find it from `--output-dir`; with several builds in one output directory, check which one they pick with `debug workdir`):
+On a script failure rattler-build prints the work directory and keeps it. The `debug` subcommands reuse that environment. They find it from `--output-dir`. With several builds in one output directory, check which one they pick with `debug workdir`:
 
 ```bash
 rattler-build debug setup --recipe recipe/recipe.yaml -m .ci_support/<job>.yaml --output-dir ./rb-out  # prepare without running the script
@@ -61,8 +61,10 @@ rattler-build debug workdir --output-dir ./rb-out        # print the work direct
 rattler-build debug host-add --output-dir ./rb-out zlib  # add a package to the host prefix
 rattler-build debug build-add --output-dir ./rb-out ninja
 rattler-build debug run --output-dir ./rb-out            # re-run the build script
-rattler-build debug shell --output-dir ./rb-out          # interactive shell (needs a TTY, run it yourself; unverified)
+rattler-build debug shell --output-dir ./rb-out          # interactive shell (needs a TTY, run it yourself)
 ```
+
+The `debug shell` behavior is `unverified`.
 
 If `--output-dir` finds no `rattler-build-log.txt`, the debug subcommands stop and ask for `--work-dir <path>` instead.
 
@@ -79,7 +81,7 @@ rattler-build debug create-patch --directory "$(rattler-build debug workdir --ou
   --name <nnnn-description> --patch-dir recipe --exclude "build/**" [--dry-run]
 ```
 
-- It writes `recipe/<name>.patch`; the tested version appended a second `.patch` suffix when `--name` already had one, so pass the name without the suffix and check the file name.
+- It writes `recipe/<name>.patch`. Pass the name without the `.patch` suffix and check the resulting file name.
 - `path` sources are not supported ("not implemented yet"): the command reports no changes.
 - `--exclude` your build directory, otherwise build output ends up in the patch.
 - Then add the file under `source.patches` and rebuild.
@@ -90,7 +92,7 @@ rattler-build debug create-patch --directory "$(rattler-build debug workdir --ou
 rattler-build build --recipe recipe/recipe.yaml -m .ci_support/<job>.yaml --render-only --with-solve
 ```
 
-Prints the rendered recipe (JSON) and the resolved build/host environments without building. Use it to check Jinja, selectors, `run_exports` expansion and which version the solver picked. For the test environment, bisect with pixi as in [maintainer.md](maintainer.md); do not use micromamba (its sharded repodata can lag the CDN, see [maintainer.md](maintainer.md)).
+Prints the rendered recipe (JSON) and the resolved build/host environments without building. Use it to check Jinja, selectors, `run_exports` expansion and which version the solver picked. For the test environment, bisect with pixi as in [maintainer.md](maintainer.md). Do not use micromamba, because its sharded repodata can lag the CDN (see [maintainer.md](maintainer.md)).
 
 ## 6. Test failures
 
@@ -111,7 +113,7 @@ Turn silent warnings into errors while fixing, so CI does not surprise you:
 - `--error-overlapping-files`: two outputs ship the same file.
 - `--error-unused-staging-files`: a `staging:` output has files no package picked up.
 - `--error-prefix-in-binary`: a binary embeds the host prefix.
-- Overlinking/overdepending: read the lines `rattler-build` prints after the build; fix with `ignore_run_exports`, `ignore_run_exports.by_name`, or a missing `run_exports` on the library recipe (see [recipe-quality.md](recipe-quality.md)).
+- Overlinking/overdepending: read the lines `rattler-build` prints after the build. Fix it with `ignore_run_exports`, `ignore_run_exports.by_name`, or a missing `run_exports` on the library recipe (see [recipe-quality.md](recipe-quality.md)).
 
 ## 8. Local smoke with GPU
 
