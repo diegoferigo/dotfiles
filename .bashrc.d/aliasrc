@@ -55,3 +55,25 @@ elif [[ -n $(type -t pygmentize) ]] ; then
     export LESS='-R'
     export LESSOPEN='|pygmentize -g %s'
 fi
+
+# Open files in Zed with their git repo as the project root, or ~ (/ outside ~) outside a repo,
+# instead of as isolated files. A repo rooted at ~ (dotfiles) behaves as no repo.
+if [[ -n $(type -p zed) ]]; then
+    zed() {
+        local -a roots=()
+        local arg path root seen r
+        for arg in "$@"; do
+            [[ -f $arg ]] && path=$arg || path=${arg%%:*}
+            if [[ $arg != -* && -f $path ]]; then
+                root=$(git -C "$(dirname "$path")" rev-parse --show-toplevel 2>/dev/null) || root=
+                if [[ -z $root ]]; then
+                    case $(realpath "$path") in "$HOME"/*) root=$HOME ;; *) root=/ ;; esac
+                fi
+                seen=
+                for r in "${roots[@]}"; do [[ $r == "$root" ]] && seen=1; done
+                [[ -n $seen ]] || roots+=("$root")
+            fi
+        done
+        command zed "${roots[@]}" "$@"
+    }
+fi
