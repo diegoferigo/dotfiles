@@ -60,7 +60,7 @@
     "trust_all_worktrees": true,
   },
   "proxy": "",
-  "diff_view_style": "split",
+  "diff_view_style": "unified",
   "colorize_brackets": true,
   "cli_default_open_behavior": "new_window",
   "terminal": {
@@ -138,8 +138,9 @@
         ]
       },
       "default_config_options": {
+        "reasoning_effort": "medium",
         "allow_all": "on",
-        "model": "claude-sonnet-5.5",
+        "model": "claude-opus-5.5",
         "mode": "https://agentclientprotocol.com/protocol/session-modes#agent",
       },
       "type": "registry",
@@ -156,7 +157,7 @@
       "model": "claude-sonnet-5.5",
       "enable_thinking": true,
     },
-    "dock": "left",
+    "dock": "right",
     "default_profile": "write",
     "thinking_display": "always_expanded",
     "sandbox_permissions": {
@@ -190,8 +191,8 @@
     "tool_permissions": {
       // TODO: wait for more granular support of "allow"
       // and use it only in 'profiles.autopilot'.
-      // "default": "allow",
-      "default": "confirm",
+      "default": "allow",
+      // "default": "confirm",
       "tools": {
         // MCP: duckduckgo.
         "mcp:duckduckgo:fetch_content": {
@@ -463,6 +464,41 @@
         },
         {
           "paths": ["~/git/rai-sim"],
+        },
+      ],
+    },
+    {
+      "nickname": "ws02",
+      "host": "ws02",
+      "args": [],
+      "projects": [
+        {
+          "paths": ["~/control_suite"],
+        },
+      ],
+    },
+    // ===========
+    // Remote: b2w
+    // ===========
+    {
+      "nickname": "b2w-1",
+      "host": "b2w-rsl",
+      "port": 2222,
+      "args": [],
+      "projects": [
+        {
+          "paths": ["~/control_suite"],
+        },
+      ],
+    },
+    {
+      "nickname": "b2w-rai",
+      "host": "b2w-rai",
+      "port": 2222,
+      "args": [],
+      "projects": [
+        {
+          "paths": ["~/control_suite"],
         },
       ],
     },
