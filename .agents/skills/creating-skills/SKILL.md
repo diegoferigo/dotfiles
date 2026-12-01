@@ -96,15 +96,15 @@ Optional two-agent loop: one agent (skill NOT loaded) helps you design/refine; a
 
 When the user asks to turn a task just done interactively into a skill, the session is the source material, so skip the baseline step. Keep the lessons that transfer to the next run, not the story of this one.
 
-- Keep the steps that worked, the user's decisions and why, and each correction the user had to give (these go in `## Gotchas`).
+- Keep the steps that worked, the user's decisions and why, and each correction the user had to give (these go in the `## Gotchas` section of the new skill).
 - Generalise: drop project names, versions, paths and one-off workarounds, and prefer the principle over the exact command unless the command is fragile.
 - Extend an existing skill if the topic fits one; do not create a skill for a one-off task.
 - Show the draft to the user before saving it, and ask what to cut.
 
 ## Core principles
 
-- **Concise is key.** Every token in a loaded SKILL.md competes with the rest of context. Only add what the agent doesn't already know; cut background it can infer. Keep the body **under ~500 lines and about 5,000 tokens**: split before it grows past that. Scope it as one coherent unit with moderate detail and one working example; an exhaustive skill hurts more than it helps.
-- **Keep a `## Gotchas` section in SKILL.md** (not in a reference file): the non-obvious facts the agent gets wrong without being told. Append every correction you have to make to it.
+- **Concise is key.** Every token in a loaded SKILL.md competes with the rest of context. Only add what the agent doesn't already know; cut background it can infer. Keep the body **under ~500 lines and about 5,000 tokens**: split before it grows past that. Scope it as one coherent unit with moderate detail and one working example in the skill you write; an exhaustive skill hurts more than it helps.
+- **Give the skill you write a `## Gotchas` section in its SKILL.md** (not in a reference file): the non-obvious facts the agent gets wrong without being told. Append every correction you have to make to it.
 - **The description drives discovery.** It's how the agent picks this skill among many. State *what it does* **and** *when to use it*, in the **third person**, with concrete trigger terms, written as user intent ("Use this skill when the user wants ..."), not implementation. A skill is only consulted for tasks beyond what the agent does alone, so a trivial one-step request may never trigger it: test with specialised, multi-step prompts. Agents tend to **under-trigger**: make the description a little "pushy" (e.g. "use this whenever the user mentions X, Y, or Z, even if they don't say '<skill>'"). See `reference/examples.md` for good vs. bad.
 - **Progressive disclosure.** SKILL.md is a table of contents: keep an overview in it and link detailed material in `reference/*.md`. Keep references **one level deep** (linked directly from SKILL.md) and add a short **table of contents to any file over ~100 lines**. Link each reference with a load condition ("read `reference/api-errors.md` if the API returns non-200"), not a bare "see reference/".
 - **Match freedom to fragility.** Use high freedom (prose direction) when many approaches work; medium freedom (pseudocode or parameterised commands) for a preferred pattern; low freedom (exact command, "do not modify") when a sequence is fragile or must be consistent.
