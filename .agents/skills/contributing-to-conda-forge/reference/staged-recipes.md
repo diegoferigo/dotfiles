@@ -22,7 +22,7 @@ A `conda-forge.yml` next to the recipe (`recipes/<pkg>/conda-forge.yml`) is merg
 
 - Candidates: extra build platforms and anything else from the [conda-forge.yml reference](https://conda-forge.org/docs/maintainer/conda_forge_yml/). conda-smithy accepts any schema-valid key. Check the lint output and the generated feedstock.
 - Tools: `conda-smithy init` selects `rattler-build` by itself when the recipe is a `recipe.yaml` (`cli.py`, `has_recipe_v1`), but `conda_install_tool` defaults to `micromamba`. For the usual rattler-build and pixi setup write `conda_build_tool: rattler-build` (explicit, redundant) and `conda_install_tool: pixi`. Whether the staged-recipes conversion keeps both keys is `unverified`: check the generated feedstock's `conda-forge.yml` after the merge.
-- Bot settings (`bot:`) need a decision per feedstock type; see [maintainer.md](maintainer.md).
+- Bot settings (`bot:`) need a decision per feedstock type. See [maintainer.md](maintainer.md).
 - Staged-recipes CI runners have no GPU and limited disk: a recipe with a heavy test environment (a heavy GPU test environment) can fail with `No space left on device`. Lighten the test environment. The feedstock's `workflow_settings.free_disk_space` in `conda-forge.yml` does not help here: staged-recipes CI already has a disk step, and a `recipes/<name>/conda-forge.yml` is only read by the rerender step and `build_all.py`. Set it on the feedstock after the merge if needed. Run GPU tests on a local machine and say so in the PR.
 
 ## Open the PR and get it reviewed
