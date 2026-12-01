@@ -913,7 +913,7 @@ class BoardApp(textual.app.App):
         # A poll of the hunk sessions is running, and the drawn view lags behind a draft it saved.
         self.hunk_busy = False
         self.hunk_dirty = False
-        self.resolved_base: str | None = None
+        self.resolved_base: tuple[tuple[pathlib.Path, str | None], str] | None = None
         self.theme = ANSI_THEME
         self.dark_background = not self.no_color
         self.set_class(self.dark_background, "dark")
@@ -2011,9 +2011,10 @@ class BoardApp(textual.app.App):
     def review_base(self) -> str:
         """The base ref of the review commands: see `_resolve_base`."""
 
-        if self.resolved_base is None:
-            self.resolved_base = _resolve_base(self.review_repo(), ledger_graph.ledger_tip(self.path))
-        return self.resolved_base
+        key = (self.review_repo(), ledger_graph.ledger_tip(self.path))
+        if self.resolved_base is None or self.resolved_base[0] != key:
+            self.resolved_base = (key, _resolve_base(*key))
+        return self.resolved_base[1]
 
     def review_repo(self) -> pathlib.Path:
         """A directory of the repository of the tasks: the first existing worktree, else the current one."""

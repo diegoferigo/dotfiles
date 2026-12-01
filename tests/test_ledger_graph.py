@@ -2795,6 +2795,28 @@ def test_register_refuses_an_invalid_task_and_leaves_the_file_untouched(
     assert not (tmp_path / "briefs" / "t9.md").exists()
 
 
+def test_register_refuses_branch_and_dry_run_without_worktree(tmp_path: pathlib.Path):
+    (tmp_path / "tasks.toml").write_text(TASKS)
+    for flag in (["--dry-run"], ["--branch", "b"]):
+        code, text = _register(tmp_path, "t9", "--title", "Fix", "--parent", "E1", *flag)
+        assert code == 2
+        assert "need --worktree" in text
+    assert (tmp_path / "tasks.toml").read_text() == TASKS
+
+
+def test_a_bar_keeps_a_cell_for_every_non_empty_part():
+    """Done tasks stay visible even when every task is done or started."""
+
+    bar_cells = _load()._bar_cells
+    for total in range(1, 40):
+        for done in range(total + 1):
+            for active in range(total - done + 1):
+                filled, started, rest = bar_cells(done, active, total, 8)
+                assert filled + started + rest == 8
+                assert not done or filled > 0
+                assert not active or started > 0
+
+
 def test_attach_records_the_agent_event(run, tmp_path: pathlib.Path):
     code, result = run(TASKS, "attach", "t2", "agent-3")
     assert code == 0
