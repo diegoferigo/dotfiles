@@ -1,0 +1,39 @@
+#!/bin/bash
+# An SSH public-key login does not unlock the GNOME login keyring, so tools that read it stall.
+
+# Prints "b true" or "b false", and nothing when the state cannot be read.
+_keyring_locked_state() {
+    timeout 2 busctl --user get-property org.freedesktop.secrets \
+        /org/freedesktop/secrets/collection/login \
+        org.freedesktop.Secret.Collection Locked 2>/dev/null
+}
+
+# Unlock the login keyring from a terminal, where no graphical prompt can appear.
+keyring-unlock() {
+    local state password
+    state=$(_keyring_locked_state)
+    [[ $state != "b false" ]] || {
+        echo "The login keyring is not locked"
+        return 0
+    }
+    [[ $state == "b true" ]] || {
+        echo "Cannot read the state of the login keyring" >&2
+        return 1
+    }
+    IFS= read -rsp 'Keyring password: ' password || return 1
+    echo
+    # Without XDG_SESSION_ID the daemon does not exit when this login session closes.
+    printf %s "$password" |
+        env -u XDG_SESSION_ID gnome-keyring-daemon \
+            --daemonize --replace --unlock --components=secrets >/dev/null
+    # The daemon exits 0 also with a wrong password, so only the state tells.
+    [[ $(_keyring_locked_state) == "b false" ]] || {
+        echo "Could not unlock the login keyring" >&2
+        return 1
+    }
+}
+
+if [[ $- == *i* && -n ${SSH_CONNECTION:-} && -n $(type -t gnome-keyring-daemon) ]] &&
+    [[ $(_keyring_locked_state) == "b true" ]]; then
+    echo "The login keyring is locked: run keyring-unlock" >&2
+fi
