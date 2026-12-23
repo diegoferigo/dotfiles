@@ -78,7 +78,7 @@ The only exception is an explicit instruction to merge. When he gives one and yo
 
 ## Command shorthands
 
-Invoked as `/acting-as-diegoferigo <verb> [text]`; with no verb it runs `?`. Verbs: `?`, `review`, `address`, `pr`, `commit`, `reply`, `status`; a trailing `!` escalates (`review!`, `address!`). Read [reference/commands.md](reference/commands.md) before running any verb or its natural-language equivalent (review a PR, address or reply to a review, open a PR, commit). Never resolve a thread that asked a question unless Diego says so.
+Invoked as `/acting-as-diegoferigo <verb> [text]`; with no verb it runs `?`. The text the user typed after the skill name is: `$ARGUMENTS`. If it is empty, the harness did not pass it: run `?` and say so. Verbs: `?`, `review`, `address`, `pr`, `commit`, `reply`, `status`; a trailing `!` escalates (`review!`, `address!`). Read [reference/commands.md](reference/commands.md) before running any verb or its natural-language equivalent (review a PR, address or reply to a review, open a PR, commit). Never resolve a thread that asked a question unless Diego says so.
 
 ## Reference files
 

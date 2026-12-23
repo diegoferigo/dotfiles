@@ -15,7 +15,7 @@ disable-model-invocation: true
 
 Explain code the user does not know, at the depth they need. Exploration drifts too wide (a file listing) or too deep (a full audit), so fix the scope before reading anything. This skill is read-only: it does not change code.
 
-Input: `/guide-me-through <target> [delivery]`. The target is a repo area, a feature, a symptom, a PR number or URL, or a stack.
+Input: `/guide-me-through <target> [delivery]`. The target is a repo area, a feature, a symptom, a PR number or URL, or a stack. The text the user typed after the skill name is: `$ARGUMENTS`. If it is empty, the harness may not have passed it: infer the target as described below.
 
 Delivery can be given in the call as free prose, and then the delivery question is skipped: `direct` ("direct", "one shot", "just tell me"), `guide in chat` ("guide", "in chat", "step by step") or `guide in IDE` ("in zed", "in the IDE"). Examples: `/guide-me-through PR 123 in chat`, `/guide-me-through the auth flow in zed`, `/guide-me-through direct`. The same applies to `map`, `trace` and `deeper` ("trace the login flow"), which skip the breadth or depth question.
 

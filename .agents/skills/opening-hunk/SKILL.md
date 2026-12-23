@@ -20,6 +20,7 @@ hunk needs a real terminal. The agent only prints the command, and the user past
 ```
 
 - `path` defaults to the current directory and is resolved to the git toplevel, so a worktree shows its own diff.
+- The text the user typed after the skill name is: `$ARGUMENTS`. Use it as the path and hunk arguments. If it is empty, use the defaults.
 - The arguments default to `diff`. Examples: `diff --staged`, `show`, `diff main`.
 
 The first output line is `context: local` or `context: ssh`. Show the user the printed command as is.
