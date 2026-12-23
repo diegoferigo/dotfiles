@@ -133,14 +133,14 @@
     "github-copilot-cli": {
       "favorite_config_option_values": {
         "model": [
-          "claude-sonnet-5.5",
+          "claude-sonnet-5.6",
           "gemini-3.8-flash"
         ]
       },
       "default_config_options": {
         "reasoning_effort": "medium",
         "allow_all": "on",
-        "model": "claude-opus-5.5",
+        "model": "claude-opus-5.6",
         "mode": "https://agentclientprotocol.com/protocol/session-modes#agent",
       },
       "type": "registry",
@@ -154,7 +154,7 @@
     "default_model": {
       "effort": "medium",
       "provider": "copilot_chat",
-      "model": "claude-sonnet-5.5",
+      "model": "claude-sonnet-5.6",
       "enable_thinking": true,
     },
     "dock": "right",
@@ -166,13 +166,13 @@
     "favorite_models": [
       {
         "provider": "copilot_chat",
-        "model": "claude-opus-5.5",
+        "model": "claude-opus-5.6",
         "enable_thinking": true,
         "effort": "medium"
       },
       {
         "provider": "copilot_chat",
-        "model": "claude-sonnet-5.5",
+        "model": "claude-sonnet-5.6",
         "enable_thinking": true,
         "effort": "medium"
       },
@@ -185,7 +185,7 @@
     ],
     "inline_assistant_model": {
       "provider": "copilot_chat",
-      "model": "claude-sonnet-5.5",
+      "model": "claude-sonnet-5.6",
       "enable_thinking": false,
     },
     "tool_permissions": {
@@ -210,7 +210,7 @@
       "autopilot": {
         "default_model": {
           "provider": "copilot_chat",
-          "model": "claude-sonnet-5.5",
+          "model": "claude-sonnet-5.6",
           "enable_thinking": true,
           "effort": "medium",
         },
@@ -301,7 +301,7 @@
       "ask": {
         "default_model": {
           "provider": "copilot_chat",
-          "model": "claude-sonnet-5.5",
+          "model": "claude-sonnet-5.6",
           "enable_thinking": true,
           "effort": "medium"
         },
@@ -324,7 +324,7 @@
       "write": {
         "default_model": {
           "provider": "copilot_chat",
-          "model": "claude-sonnet-5.5",
+          "model": "claude-sonnet-5.6",
           "enable_thinking": true,
           "effort": "medium"
         },
