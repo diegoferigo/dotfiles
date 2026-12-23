@@ -414,6 +414,12 @@ One machine uses two GitHub accounts, so the identity (commit email and token) i
 - `.bashrc.d/envrc` falls back to the socket when the inherited agent does not answer (`ssh-add -l` exits 2), so a long-lived process such as herdr that kept a stale `SSH_AUTH_SOCK` still gets a working agent in new shells. A live forwarded agent is left alone.
 - `.ssh/config` sets `AddKeysToAgent yes`, so the first connection asks for the passphrase once.
 
+## Login keyring
+
+An SSH public-key login does not unlock the GNOME login keyring, and no graphical prompt can appear there, so every keyring read (for example a `gh` token) stalls. `.bashrc.d/keyring` provides `keyring-unlock` and warns in interactive SSH shells while the keyring is locked. It never prompts at shell start, because terminal multiplexers open shells unattended.
+
+- `keyring-unlock` replaces the running daemon with one that serves only the `secrets` component and keeps running after the SSH session that started it closes.
+
 ## Worktrunk
 
 `wt` comes from `TOOLS`. `.config/worktrunk/config.toml` sets a global `worktree-path` of `{{ repo_path }}/.worktrees/{{ branch | sanitize }}`, the same location as `worktreePathTemplate` in `.copilot/settings.json` and covered by the global ignore. Per-repository settings go under `[projects."github.com/<owner>/<repo>"]` in that file, which scopes a hook to one repository and needs no approval, unlike a committed `.config/wt.toml`. Never track `~/.config/worktrunk/approvals.toml`.
@@ -535,6 +541,7 @@ ______________________________________________________________________
 - **`test_unit_backup.py`**: bootstrap backups and manifests, tracked-skill and skill-script deployment, uninstall safeguards, overwrite guard, and `_retire_untracked`
 - **`test_skill_scripts.py`**: `open-zed.sh` and `hunk-command.sh` with a fake `ps` and `hunk` (local and SSH output, port, IPv6, quoting, hostile host override)
 - **`test_worktree_guard.py`**: the worktree guard hook (denied and allowed commands, other tools, both payload shapes, no wt, the escape variable, the launcher never failing)
+- **`test_keyring.py`**: `.bashrc.d/keyring` against a fake `busctl` and keyring daemon (unlock, wrong password, unreadable state, the notice in an interactive SSH shell)
 - **`test_herdr_session_title.py`**: the herdr session title hook against a fake herdr socket (control characters stripped, an empty name clears the title)
 - **`test_herdr_setup.py`**: the `herdr-setup` bash script against a fake `herdr` (hook install, the tracked settings entry kept, idempotence, skill rewrite, bad skill output, partial failure, no herdr, worktrunk plugin install at the pinned ref, idempotence, replacement of another ref, no `wt`)
 - **`test_nohang_install.py`**: `render()` of `nohang/render.py` against a tiny upstream config (keys replaced, badness rules appended, failure on a key missing upstream) and the name rules of `overrides.conf` (they compile and fit the 15 character kernel name limit). The install itself needs sudo and network, so it is not tested
