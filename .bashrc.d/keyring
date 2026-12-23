@@ -22,10 +22,8 @@ keyring-unlock() {
     }
     IFS= read -rsp 'Keyring password: ' password || return 1
     echo
-    # Without XDG_SESSION_ID the daemon does not exit when this login session closes.
     printf %s "$password" |
-        env -u XDG_SESSION_ID gnome-keyring-daemon \
-            --daemonize --replace --unlock --components=secrets >/dev/null
+        gnome-keyring-daemon --daemonize --replace --unlock --components=secrets >/dev/null
     # The daemon exits 0 also with a wrong password, so only the state tells.
     [[ $(_keyring_locked_state) == "b false" ]] || {
         echo "Could not unlock the login keyring" >&2

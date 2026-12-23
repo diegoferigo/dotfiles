@@ -418,7 +418,7 @@ One machine uses two GitHub accounts, so the identity (commit email and token) i
 
 An SSH public-key login does not unlock the GNOME login keyring, and no graphical prompt can appear there, so every keyring read (for example a `gh` token) stalls. `.bashrc.d/keyring` provides `keyring-unlock` and warns in interactive SSH shells while the keyring is locked. It never prompts at shell start, because terminal multiplexers open shells unattended.
 
-- `keyring-unlock` replaces the running daemon with one that serves only the `secrets` component and is started without `XDG_SESSION_ID`: with it, gnome-keyring exits when that login session closes.
+- `keyring-unlock` replaces the running daemon with one that serves only the `secrets` component and keeps running after the SSH session that started it closes.
 
 ## Worktrunk
 

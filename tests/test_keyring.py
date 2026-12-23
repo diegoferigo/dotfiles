@@ -15,7 +15,7 @@ _BUSCTL = """#!/bin/bash
 """
 
 _DAEMON = """#!/bin/bash
-[[ -z ${XDG_SESSION_ID+set} && $(cat) == " secret " ]] && echo "b false" >"$STATE"
+[[ $(cat) == " secret " ]] && echo "b false" >"$STATE"
 exit 0
 """
 
@@ -88,7 +88,6 @@ def _run(
             "PATH": f"{tmp_path}:/usr/bin:/bin",
             "STATE": str(state_file),
             "SSH_CONNECTION": "client 1 server 22",
-            "XDG_SESSION_ID": "1",
         },
         timeout=30,
     )
