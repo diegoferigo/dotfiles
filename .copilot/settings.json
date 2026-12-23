@@ -67,5 +67,7 @@
   "disabledMcpServers": [
     "com.notion/mcp"
   ],
-  "notifications": false
+  "notifications": false,
+  "copyOnSelect": true,
+  "copyOnCodeBlockClick": true
 }
