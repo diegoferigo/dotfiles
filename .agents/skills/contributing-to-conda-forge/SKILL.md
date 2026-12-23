@@ -112,7 +112,7 @@ Set `user.name` and `user.email` to the account that acts on the PR: the `recipe
 
 ## Command shorthands
 
-Invoked as `/contributing-to-conda-forge <verb> [text]`. The verb is the input's first token, and with no verb it runs `?`. This skill exposes the shared core (see the `creating-skills` skill):
+Invoked as `/contributing-to-conda-forge <verb> [text]`. The text the user typed after the skill name is: `$ARGUMENTS`. If it is empty, the harness did not pass it: run `?` and say so. The verb is the input's first token, and with no verb it runs `?`. This skill exposes the shared core (see the `creating-skills` skill):
 
 - `?`: list these shorthands and the primary actions: start a feedstock PR, bump the build number, request a rerender, run local validation, audit a bot version PR, submit a new package, apply a missing migration.
 - `audit`: audit the dependencies of a bot version PR ([reference/maintainer.md](reference/maintainer.md)).

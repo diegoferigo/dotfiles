@@ -134,7 +134,7 @@ The worktree and the branch live in `tasks.toml` ([reference/task-runtime.md](re
 
 ## Command shorthands
 
-Invoked as `/orchestrating-agents <verb>[!] [text] [cap=N]`: the text after the verb is this turn's input and the verb is its first token; with no verb, it runs `?`. `!` on a verb escalates the subagent tier (fast to smart). These wrap the loop above, they are not a new mechanism, and each expansion defers to the host harness's native features where they exist.
+Invoked as `/orchestrating-agents <verb>[!] [text] [cap=N]`. The text the user typed after the skill name is: `$ARGUMENTS`. If it is empty, the harness did not pass it: run `?` and say so. The text after the verb is this turn's input and the verb is its first token; with no verb, it runs `?`. `!` on a verb escalates the subagent tier (fast to smart). These wrap the loop above, they are not a new mechanism, and each expansion defers to the host harness's native features where they exist.
 
 - `decompose <goal>`: run the decomposition and persist it (contracts, acceptance criteria, the ledger and `tasks.toml`, the only plan). These are writes, so it runs in normal mode. It runs `scripts/ledger_graph.py <tasks.toml> check` on the result and prints its answer.
 - `deleg <task>`: spawn one subagent (fast tier) with the brief template, acceptance criteria and the structured-return contract.

@@ -130,7 +130,7 @@ Two separate checks; both come from the [agentskills.io guides](https://agentski
 
 ## Command shorthands
 
-A skill invoked as a slash command receives the text after its name as the turn input: `/<skill-name> <verb> [text]`. The verb is that input's first token, which the skill body interprets. Add shorthands only to a skill whose work is a repeatable set of actions; a purely advisory skill needs none.
+A skill invoked as a slash command receives the text after its name as the turn input: `/<skill-name> <verb> [text]`. The verb is that input's first token, which the skill body interprets. Reference the typed text with `$ARGUMENTS` (its words are `$0`, `$1`, ...) wherever the skill accepts input, for example: "The text the user typed after the skill name is: `$ARGUMENTS`. If it is empty, the harness did not pass it: <fallback>." Without the placeholder the text can be silently dropped. Add shorthands only to a skill whose work is a repeatable set of actions; a purely advisory skill needs none.
 
 Shared core, kept identical across skills so the muscle memory transfers:
 

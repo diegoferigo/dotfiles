@@ -123,7 +123,7 @@ For preconditions, side effects, atomicity, exit codes, and the `view --json` sc
 
 ## Command shorthands
 
-Invoked as `/gh-stack <verb> [text]`; the verb is the input's first token, and with no verb it runs `?`. This skill exposes the shared core:
+Invoked as `/gh-stack <verb> [text]`. The text the user typed after the skill name is: `$ARGUMENTS`. If it is empty, the harness did not pass it: run `?` and say so. The verb is the input's first token, and with no verb it runs `?`. This skill exposes the shared core:
 
 - `?`: list these shorthands and the primary actions: design a stack, split a branch, submit, reorder, resolve conflicts, retarget trunk.
 - `status`: report the current stack from `gh stack view --json`: the layers, their order, each PR's target branch, and merge readiness.
